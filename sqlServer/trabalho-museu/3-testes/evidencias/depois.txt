@@ -1,0 +1,222 @@
+##### FASE DEPOIS - banco com m1..m4 aplicadas #####
+[PASS] M3: catálogo em banco recém-aplicado = 935 itens e 198 com notas
+   comando : [root] SELECT COUNT(*), SUM(notas IS NOT NULL) FROM vw_catalogo_publico;
+   esperado: 935	198
+   obtido  : 935	198
+[PASS] M1: par repetido em item_acervo_assunto
+   comando : [root] SELECT id_assunto FROM item_acervo_assunto WHERE id_item_acervo=1 LIMIT 1 INTO @a; INSERT INTO item_acervo_assunto (id_item_acervo,id_assunto) VALUES (1,@a);
+   esperado: erro 1062 contendo "Duplicate entry"
+   obtido  : erro 1062 contendo "Duplicate entry"
+[PASS] M1: par repetido em item_acervo_colaborador
+   comando : [root] SELECT id_colaborador FROM item_acervo_colaborador WHERE id_item_acervo=1 LIMIT 1 INTO @c; INSERT INTO item_acervo_colaborador (id_item_acervo,id_colaborador) VALUES (1,@c);
+   esperado: erro 1062 contendo "Duplicate entry"
+   obtido  : erro 1062 contendo "Duplicate entry"
+[PASS] M1: status 'Perdido'
+   comando : [root] UPDATE item_acervo SET status='Perdido' WHERE id_item_acervo=1;
+   esperado: erro 3819 contendo "chk_item_status"
+   obtido  : erro 3819 contendo "chk_item_status"
+[PASS] M1: status 'ativo' (minúsculo)
+   comando : [root] UPDATE item_acervo SET status='ativo' WHERE id_item_acervo=1;
+   esperado: erro 3819 contendo "chk_item_status"
+   obtido  : erro 3819 contendo "chk_item_status"
+[PASS] M1: status 'Restauracao' (sem acento)
+   comando : [root] UPDATE item_acervo SET status='Restauracao' WHERE id_item_acervo=1;
+   esperado: erro 3819 contendo "chk_item_status"
+   obtido  : erro 3819 contendo "chk_item_status"
+[PASS] M1: numero_paginas = -5
+   comando : [root] UPDATE item_acervo SET numero_paginas=-5 WHERE id_item_acervo=1;
+   esperado: erro 3819 contendo "chk_item_paginas"
+   obtido  : erro 3819 contendo "chk_item_paginas"
+[PASS] M1: mês 13 em revista
+   comando : [root] UPDATE revista SET mes=13 WHERE id_item_acervo=(SELECT MIN(id_item_acervo) FROM (SELECT id_item_acervo FROM revista) r);
+   esperado: erro 3819 contendo "chk_revista_mes"
+   obtido  : erro 3819 contendo "chk_revista_mes"
+[PASS] M1: ISBN '123'
+   comando : [root] UPDATE livro SET isbn='123' WHERE id_item_acervo=1;
+   esperado: erro 3819 contendo "chk_livro_isbn"
+   obtido  : erro 3819 contendo "chk_livro_isbn"
+[PASS] M1: usuário com senha '123456'
+   comando : [root] INSERT INTO usuario (ativo,email,nome,senha,sobrenome,tipo) VALUES (1,'x@x.com','Teste','123456','Silva','ADMIN');
+   esperado: erro 3819 contendo "chk_usuario_senha"
+   obtido  : erro 3819 contendo "chk_usuario_senha"
+[PASS] M1: usuário com hash BCrypt válido é aceito (removido em seguida)
+   comando : [root] INSERT INTO usuario (ativo,email,nome,senha,sobrenome,tipo) VALUES (1,'teste@museu.com','Teste','$2a$10$7EqJtq98hPqEX7fNZaFWoOhi5BWXq0F1H1fW8bQ0n1VZ0cG0a1b2.','Silva','BIBLIOTECARIO'); SELECT COUNT(*) FROM usuario WHERE email='teste@museu.com'; DELETE FROM usuario WHERE email='teste@museu.com';
+   esperado: 1
+   obtido  : 1
+[PASS] M1: 'Restauração' (com acento) é aceito no item 1
+   comando : [root] UPDATE item_acervo SET status='Restauração' WHERE id_item_acervo=1; SELECT status FROM item_acervo WHERE id_item_acervo=1;
+   esperado: Restauração
+   obtido  : Restauração
+[PASS] M1: item 1 volta para 'Ativo'
+   comando : [root] UPDATE item_acervo SET status='Ativo' WHERE id_item_acervo=1; SELECT status FROM item_acervo WHERE id_item_acervo=1;
+   esperado: Ativo
+   obtido  : Ativo
+[PASS] M1: 11 CHECKs em information_schema.TABLE_CONSTRAINTS
+   comando : [root] SELECT COUNT(*) FROM information_schema.TABLE_CONSTRAINTS WHERE TABLE_SCHEMA='museutrezemaio2' AND CONSTRAINT_TYPE='CHECK';
+   esperado: 11
+   obtido  : 11
+[PASS] M1: PK nas duas tabelas de junção
+   comando : [root] SELECT COUNT(*) FROM information_schema.TABLE_CONSTRAINTS WHERE TABLE_SCHEMA='museutrezemaio2' AND CONSTRAINT_TYPE='PRIMARY KEY' AND TABLE_NAME IN ('item_acervo_assunto','item_acervo_colaborador');
+   esperado: 2
+   obtido  : 2
+[PASS] M2: vw_inconsistencia_status = 0
+   comando : [root] SELECT COUNT(*) FROM vw_inconsistencia_status;
+   esperado: 0
+   obtido  : 0
+(item escolhido para os testes da procedure: id=1)
+[PASS] M2: sp_alterar_status_item(item,'Inativo') -> ativo_filha=0, exemplares_ativos=0
+   comando : CALL sp_alterar_status_item(1,'Inativo');
+   esperado: 0	0
+   obtido  : 0	0
+[PASS] M2: sp_alterar_status_item(item,'Ativo') -> ativo_filha=1, exemplares_ativos=0
+   comando : CALL sp_alterar_status_item(1,'Ativo');
+   esperado: 1	0
+   obtido  : 1	0
+[PASS] M2: sp_alterar_status_item(item,'Perdido')
+   comando : [root] CALL sp_alterar_status_item(1,'Perdido');
+   esperado: erro 3819 contendo "chk_item_status"
+   obtido  : erro 3819 contendo "chk_item_status"
+[PASS] M2: após o erro o status continua 'Ativo' (rollback)
+   comando : [root] SELECT status FROM item_acervo WHERE id_item_acervo=1;
+   esperado: Ativo
+   obtido  : Ativo
+[PASS] M2: sp_alterar_status_item(99999,'Ativo')
+   comando : [root] CALL sp_alterar_status_item(99999,'Ativo');
+   esperado: erro 1644 contendo "Item do acervo não encontrado."
+   obtido  : erro 1644 contendo "Item do acervo não encontrado."
+[PASS] M2: UPDATE livro SET ativo=0 (item 1) -> status do item vira Inativo
+   comando : [root] UPDATE livro SET ativo=0 WHERE id_item_acervo=1; SELECT status FROM item_acervo WHERE id_item_acervo=1;
+   esperado: Inativo
+   obtido  : Inativo
+[PASS] M2: reativar exemplar de item inativo
+   comando : [root] UPDATE exemplar SET ativo=1 WHERE id_acervo=1;
+   esperado: erro 1644 contendo "Não é possível ter exemplar ativo de um item inativo."
+   obtido  : erro 1644 contendo "Não é possível ter exemplar ativo de um item inativo."
+[PASS] M2: UPDATE livro SET ativo=1 (item 1) -> status volta a Ativo, sem erro 1442
+   comando : [root] UPDATE livro SET ativo=1 WHERE id_item_acervo=1; SELECT status FROM item_acervo WHERE id_item_acervo=1;
+   esperado: Ativo
+   obtido  : Ativo
+[PASS] M2: inativar 19 itens com um único UPDATE (id 2..20) -> view continua 0
+   comando : [root] UPDATE item_acervo SET status='Inativo' WHERE id_item_acervo BETWEEN 2 AND 20; SELECT COUNT(*) FROM vw_inconsistencia_status;
+   esperado: 0
+   obtido  : 0
+(revista escolhida: id=501)
+[PASS] M2: UPDATE revista SET ativo=0 -> status do item acompanha (Inativo)
+   comando : [root] UPDATE revista SET ativo=0 WHERE id_item_acervo=501; SELECT status FROM item_acervo WHERE id_item_acervo=501;
+   esperado: Inativo
+   obtido  : Inativo
+[PASS] M2: UPDATE revista SET ativo=1 -> status volta a Ativo
+   comando : [root] UPDATE revista SET ativo=1 WHERE id_item_acervo=501; SELECT status FROM item_acervo WHERE id_item_acervo=501;
+   esperado: Ativo
+   obtido  : Ativo
+[PASS] M3: relatorio_museu consegue SELECT na view
+   comando : [relatorio_museu] SELECT COUNT(*) > 0 FROM vw_catalogo_publico;
+   esperado: 1
+   obtido  : 1
+[PASS] M3: relatorio_museu SELECT em item_acervo
+   comando : [relatorio_museu] SELECT * FROM item_acervo LIMIT 1;
+   esperado: erro 1142 contendo "denied"
+   obtido  : erro 1142 contendo "denied"
+[PASS] M3: relatorio_museu SELECT em usuario
+   comando : [relatorio_museu] SELECT email, senha FROM usuario;
+   esperado: erro 1142 contendo "denied"
+   obtido  : erro 1142 contendo "denied"
+[PASS] M3: app_museu UPDATE de idioma no item 1
+   comando : [app_museu] UPDATE item_acervo SET idioma='Português' WHERE id_item_acervo=1; SELECT idioma FROM item_acervo WHERE id_item_acervo=1;
+   esperado: Português
+   obtido  : Português
+[PASS] M3: app_museu DELETE em item_acervo
+   comando : [app_museu] DELETE FROM item_acervo WHERE id_item_acervo=1;
+   esperado: erro 1142 contendo "denied"
+   obtido  : erro 1142 contendo "denied"
+[PASS] M3: app_museu DROP TABLE acesso
+   comando : [app_museu] DROP TABLE acesso;
+   esperado: erro 1142 contendo "denied"
+   obtido  : erro 1142 contendo "denied"
+[PASS] M3: app_museu CALL sp_alterar_status_item(1,'Restauração')
+   comando : [app_museu] CALL sp_alterar_status_item(1,'Restauração'); SELECT status FROM item_acervo WHERE id_item_acervo=1;
+   esperado: Restauração
+   obtido  : Restauração
+[PASS] M3: app_museu DELETE em item_acervo_assunto (WHERE que não apaga nada)
+   comando : [app_museu] DELETE FROM item_acervo_assunto WHERE id_item_acervo=-1; SELECT ROW_COUNT();
+   esperado: 0
+   obtido  : 0
+[PASS] M3: nenhuma linha da view tem notas de item com visibilidade_notas=0
+   comando : [root] SELECT COUNT(*) FROM vw_catalogo_publico v JOIN item_acervo i ON i.id_item_acervo=v.id WHERE i.visibilidade_notas=0 AND v.notas IS NOT NULL;
+   esperado: 0
+   obtido  : 0
+[PASS] M3: view tem só itens não inativos (agora, após os testes da m2)
+   comando : [root] SELECT (SELECT COUNT(*) FROM vw_catalogo_publico) - (SELECT COUNT(*) FROM item_acervo WHERE status<>'Inativo');
+   esperado: 0
+   obtido  : 0
+[PASS] M4: EXPLAIN acessos dos últimos 30 dias
+   comando : EXPLAIN SELECT COUNT(*) FROM acesso WHERE data_hora >= NOW() - INTERVAL 30 DAY;
+   esperado: type=range key=idx_acesso_data_hora
+   obtido  : type=range key=idx_acesso_data_hora
+[PASS] M4: EXPLAIN busca MATCH(titulo,subtitulo) AGAINST ('Abolição')
+   comando : EXPLAIN SELECT id_item_acervo, titulo FROM item_acervo WHERE MATCH(titulo, subtitulo) AGAINST ('Abolição' IN NATURAL LANGUAGE MODE);
+   esperado: type=fulltext key=ftx_item_titulo
+   obtido  : type=fulltext key=ftx_item_titulo
+[PASS] M4: EXPLAIN tipo='Livro' AND status='Restauração'
+   comando : EXPLAIN SELECT id_item_acervo, titulo FROM item_acervo WHERE tipo = 'Livro' AND status = 'Restauração';
+   esperado: type=ref key=idx_item_tipo_status
+   obtido  : type=ref key=idx_item_tipo_status
+[PASS] M4: contagem LIKE = contagem MATCH para 'Abolição' (esperado 48/48)
+   comando : [root] SELECT (SELECT COUNT(*) FROM item_acervo WHERE titulo LIKE '%Abolição%' OR subtitulo LIKE '%Abolição%'), (SELECT COUNT(*) FROM item_acervo WHERE MATCH(titulo, subtitulo) AGAINST ('Abolição' IN NATURAL LANGUAGE MODE));
+   esperado: 48	48
+   obtido  : 48	48
+[PASS] M4: UK30xq74g9k7ftxmystdxms8k3y não existe mais em exemplar
+   comando : [root] SELECT COUNT(*) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA='museutrezemaio2' AND TABLE_NAME='exemplar' AND INDEX_NAME='UK30xq74g9k7ftxmystdxms8k3y';
+   esperado: 0
+   obtido  : 0
+[PASS] M4: acesso tem 100000 linhas de teste
+   comando : [root] SELECT COUNT(*) FROM acesso;
+   esperado: 100000
+   obtido  : 100000
+
+================ RESUMO (depois) ================
+PASS  M3: catálogo em banco recém-aplicado = 935 itens e 198 com notas
+PASS  M1: par repetido em item_acervo_assunto
+PASS  M1: par repetido em item_acervo_colaborador
+PASS  M1: status 'Perdido'
+PASS  M1: status 'ativo' (minúsculo)
+PASS  M1: status 'Restauracao' (sem acento)
+PASS  M1: numero_paginas = -5
+PASS  M1: mês 13 em revista
+PASS  M1: ISBN '123'
+PASS  M1: usuário com senha '123456'
+PASS  M1: usuário com hash BCrypt válido é aceito (removido em seguida)
+PASS  M1: 'Restauração' (com acento) é aceito no item 1
+PASS  M1: item 1 volta para 'Ativo'
+PASS  M1: 11 CHECKs em information_schema.TABLE_CONSTRAINTS
+PASS  M1: PK nas duas tabelas de junção
+PASS  M2: vw_inconsistencia_status = 0
+PASS  M2: sp_alterar_status_item(item,'Inativo') -> ativo_filha=0, exemplares_ativos=0
+PASS  M2: sp_alterar_status_item(item,'Ativo') -> ativo_filha=1, exemplares_ativos=0
+PASS  M2: sp_alterar_status_item(item,'Perdido')
+PASS  M2: após o erro o status continua 'Ativo' (rollback)
+PASS  M2: sp_alterar_status_item(99999,'Ativo')
+PASS  M2: UPDATE livro SET ativo=0 (item 1) -> status do item vira Inativo
+PASS  M2: reativar exemplar de item inativo
+PASS  M2: UPDATE livro SET ativo=1 (item 1) -> status volta a Ativo, sem erro 1442
+PASS  M2: inativar 19 itens com um único UPDATE (id 2..20) -> view continua 0
+PASS  M2: UPDATE revista SET ativo=0 -> status do item acompanha (Inativo)
+PASS  M2: UPDATE revista SET ativo=1 -> status volta a Ativo
+PASS  M3: relatorio_museu consegue SELECT na view
+PASS  M3: relatorio_museu SELECT em item_acervo
+PASS  M3: relatorio_museu SELECT em usuario
+PASS  M3: app_museu UPDATE de idioma no item 1
+PASS  M3: app_museu DELETE em item_acervo
+PASS  M3: app_museu DROP TABLE acesso
+PASS  M3: app_museu CALL sp_alterar_status_item(1,'Restauração')
+PASS  M3: app_museu DELETE em item_acervo_assunto (WHERE que não apaga nada)
+PASS  M3: nenhuma linha da view tem notas de item com visibilidade_notas=0
+PASS  M3: view tem só itens não inativos (agora, após os testes da m2)
+PASS  M4: EXPLAIN acessos dos últimos 30 dias
+PASS  M4: EXPLAIN busca MATCH(titulo,subtitulo) AGAINST ('Abolição')
+PASS  M4: EXPLAIN tipo='Livro' AND status='Restauração'
+PASS  M4: contagem LIKE = contagem MATCH para 'Abolição' (esperado 48/48)
+PASS  M4: UK30xq74g9k7ftxmystdxms8k3y não existe mais em exemplar
+PASS  M4: acesso tem 100000 linhas de teste
+-----------------------------------------------
+PASS: 43   FAIL: 0   (2026-12-06 22:29:34)

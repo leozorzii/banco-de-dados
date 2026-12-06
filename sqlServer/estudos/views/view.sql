@@ -1,11 +1,6 @@
 USE MICROSOFT;
 
 
-
--- 6- Faça uma visão que retorne os produtos, seu fornecedor, sua categoria, seu preço e a informação de ele estar descontinuado ou não, para aqueles que possuem estoque
-
-
-
 -- 1- Crie uma visão que liste todos os funcionários que não são chefes.
 GO
 CREATE OR ALTER VIEW vw_lista_nao_chefes
@@ -87,3 +82,23 @@ GO
 SELECT *
 FROM vw_vendedores_ordenados_lucratividade
 ORDER BY ValorVenda DESC;
+
+
+-- 6- Faça uma visão que retorne os produtos, seu fornecedor, sua categoria, seu preço e a informação de ele estar descontinuado ou não, para aqueles que possuem estoque
+GO
+CREATE OR ALTER VIEW vw_produtos_em_estoque
+AS
+SELECT  P.ProductID,
+        P.ProductName,
+        S.CompanyName AS Fornecedor,
+        C.CategoryName AS Categoria,
+        P.UnitPrice AS Preco,
+        CASE WHEN P.Discontinued = 1 THEN 'Descontinuado' ELSE 'Ativo' END AS Situacao
+FROM Products AS P
+JOIN Suppliers AS S ON S.SupplierID = P.SupplierID
+JOIN Categories AS C ON C.CategoryID = P.CategoryID
+WHERE P.UnitsInStock > 0;
+GO
+
+SELECT *
+FROM vw_produtos_em_estoque;
