@@ -91,6 +91,35 @@ WHERE Cpf = '12312312311';
 -- usando as tabelas do EMPRESA: transfira 5 horas do funcionário
 -- '12345678966' do projeto 1 para o projeto 2, mas só se ele tiver
 -- pelo menos 5 horas no projeto 1. Use IF/ELSE corretamente.
+GO
+DECLARE @cpf VARCHAR(11) = '12345678966', @proj_origem INT = 1, @proj_destino INT = 2, @qtd_horas DECIMAL(3,1) = 5
+BEGIN TRANSACTION
+
+IF(SELECT horas FROM TRABALHA_EM WHERE Fcpf = @cpf AND Pnr = @proj_origem) < @qtd_horas
+    BEGIN
+        ROLLBACK TRANSACTION;
+        PRINT 'qtd de horas insuficientas para tranferir'
+    END
+ELSE
+    BEGIN
+        UPDATE TRABALHA_EM
+        SET Horas = Horas - @qtd_horas
+        WHERE Fcpf = @cpf AND Pnr = @proj_origem;
+    
+        UPDATE TRABALHA_EM
+        SET Horas = Horas + @qtd_horas
+        WHERE Fcpf = @cpf AND Pnr = @proj_destino;
+
+        COMMIT TRANSACTION;
+        PRINT 'Transfer. realizada'
+    END
+GO
+
+    
+SELECT Pnr, Horas FROM TRABALHA_EM WHERE Fcpf = '12345678966';
+
+
+
 
 
 
@@ -121,6 +150,27 @@ GO
 -- (DEPENDENTE e TRABALHA_EM) e só depois o FUNCIONARIO. Use TRY/CATCH:
 -- se qualquer DELETE falhar, nada deve ser apagado.
 -- (Teste com ROLLBACK no final em vez de COMMIT, para não perder os dados.)
+GO
+BEGIN TRANSACTION;
+BEGIN TRY
+    DELETE DEPENDENTE
+    WHERE Fcpf = '98765432300'
+    DELETE TRABALHA_EM
+    WHERE Fcpf = '98765432300'
+    DELETE FUNCIONARIO
+    WHERE Cpf = '98765432300'
+    SELECT * FROM FUNCIONARIO WHERE Cpf = '98765432300'
+    COMMIT TRAN;
+    PRINT 'Funcionario excluido(teste desfeito)'
+END TRY
+BEGIN CATCH
+    ROLLBACK TRAN; -- desfaz o que tinha sido apagado
+    PRINT 'Algum delete falhou: ' + ERROR_MESSAGE();
+END CATCH;
+
+
+SELECT * 
+FROM FUNCIONARIO F
 
 
 
@@ -129,6 +179,22 @@ GO
 -- depois zere o Bonus de todos. Volte só até o ponto de salvamento
 -- (ROLLBACK TRANSACTION aumento_geral) e dê COMMIT.
 -- Qual das duas alterações ficou valendo? Confira com SELECT.
+BEGIN TRANSACTION;
+UPDATE FUNCIONARIO
+SET Salario = Salario + 0.05
+SAVE TRANSACTION aumento_geral;
+
+UPDATE FUNCIONARIO
+SET Bonus = 0;
+
+ROLLBACK TRANSACTION aumento_geral
+COMMIT;
+
+SELECT F.Pnome, F.Salario AS 'Salario', F.Bonus AS 'Bonus'
+FROM FUNCIONARIO AS F
+
+--ficou valendo a de aumento do salario, e os bonus se mantiveram os mesmos, quem tinha manteve
+-- e quem nao tinha, ficou null como era
 
 
 
@@ -136,7 +202,22 @@ GO
 -- funcionário pelo Cpf. Use @@ROWCOUNT logo depois do UPDATE:
 -- se nenhuma linha foi afetada (Cpf errado), faça ROLLBACK e avise;
 -- se foi exatamente 1, faça COMMIT.
-
+GO
+BEGIN TRANSACTION;
+UPDATE FUNCIONARIO
+SET Salario = 50000
+WHERE Cpf = '98765432300'
+IF(@@ROWCOUNT = 0)
+BEGIN
+    ROLLBACK TRAN;
+    PRINT 'Cpf errado ou invalido'
+END
+ELSE IF(@@ROWCOUNT = 1)
+BEGIN
+    COMMIT;
+    PRINT 'Salario atualizado com sucesso'
+END;
+GO
 
 
 -- 9- Crie uma PROCEDURE usp_transferir_funcionario (@cpf, @novo_dnr)
@@ -146,6 +227,48 @@ GO
 --     (Cpf aparece em DEPARTAMENTO.Cpf_gerente);
 --   - se tudo ok, atualize o Dnr e faça COMMIT; senão ROLLBACK com mensagem.
 -- Teste com: um caso válido, um departamento que não existe e um gerente.
+GO
+CREATE OR ALTER PROCEDURE usp_transferir_funcionario
+@cpf VARCHAR(11) , @novo_dnr INT
+AS
+BEGIN
+BEGIN TRANSACTION;
+    BEGIN TRY
+        IF NOT EXISTS(SELECT 1 FROM FUNCIONARIO AS F WHERE F.Cpf = @cpf)
+            BEGIN
+                PRINT 'Funcionario nao encontrado'
+            END  
+        IF NOT EXISTS(SELECT 1 FROM DEPARTAMENTO AS D WHERE Dnumero = @novo_dnr)
+            BEGIN
+                PRINT 'Departamento nao encontrado ou nao existe'
+            END
+
+        IF EXISTS(SELECT 1 FROM DEPARTAMENTO AS DP WHERE DP.Cpf_gerente = @cpf)
+             BEGIN
+                PRINT 'Nao eh permitido transferir funcionario que seja gerente de um DP'
+             END
+        UPDATE FUNCIONARIO 
+        SET Dnr = @novo_dnr
+        WHERE Cpf = @cpf;
+        COMMIT;
+        PRINT 'Funcionario Transferido!'    
+    END TRY
+    BEGIN CATCH 
+        IF @@TRANCOUNT > 0 -- ALGUMA deu errado? rollback
+            BEGIN
+                ROLLBACK TRANSACTION
+            END
+
+        PRINT ERROR_MESSAGE();
+
+    END CATCH
+END;
+GO
+EXEC usp_transferir_funcionario 
+@cpf = '98765432300', @novo_dnr = 5
+
+SELECT *
+FROM FUNCIONARIO
 
 
 
@@ -154,3 +277,41 @@ GO
 -- se, após o reajuste, a soma dos salários do departamento passar de 200000,
 -- desfaça tudo (ROLLBACK) e mostre a soma que teria ficado.
 -- Dica: faça o UPDATE primeiro e verifique a soma dentro da transação.
+GO
+CREATE OR ALTER PROCEDURE usp_reajuste_departamento
+@dnr INT, @percentual DECIMAL(5,2)
+AS
+BEGIN
+  BEGIN TRANSACTION
+    UPDATE FUNCIONARIO
+    SET Salario = Salario * (1 + @percentual / 100.0)
+    WHERE Dnr = @dnr
+
+    DECLARE @soma DECIMAL(10,2)
+    SELECT @soma = SUM(Salario)
+    FROM FUNCIONARIO
+    WHERE Dnr = @dnr
+
+    IF (@soma > 200000)
+    BEGIN
+        ROLLBACK TRAN;
+        PRINT 'VALOR PASSA DA COTA DO DP'
+        PRINT 'DESFAZENDO, SOMA que tinha ficado: ' + CAST(@soma AS VARCHAR(20))
+    END
+    ELSE
+        PRINT 'Salarios atualizados com sucesso. NOVA SOMA: ' + CAST(@soma AS VARCHAR(20))
+        COMMIT TRAN;
+END
+GO
+
+EXEC usp_reajuste_departamento
+@dnr = 5, @percentual = 80
+
+EXEC usp_reajuste_departamento
+@dnr = 5, @percentual = 10
+
+
+SELECT F.Salario, F.Pnome
+FROM FUNCIONARIO AS F
+WHERE Dnr = 5;
+

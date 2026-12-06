@@ -1,0 +1,705 @@
+
+
+################################################################
+## PARTE 1 - BANCO ORIGINAL (sem melhorias): como ele se comporta naturalmente
+################################################################
+--------------
+SET NAMES utf8mb4
+--------------
+
+--------------
+SELECT '--- 1.1 Quem existe no servidor? Só o root (a aplicação conecta com poder total)' AS demo
+--------------
+
++-------------------------------------------------------------------------------------+
+| demo                                                                                |
++-------------------------------------------------------------------------------------+
+| --- 1.1 Quem existe no servidor? Só o root (a aplicação conecta com poder total)    |
++-------------------------------------------------------------------------------------+
+--------------
+SELECT user, host FROM mysql.user WHERE user NOT LIKE 'mysql.%'
+--------------
+
++------+-----------+
+| user | host      |
++------+-----------+
+| root | %         |
+| root | localhost |
++------+-----------+
+--------------
+SELECT '--- 1.2 Junção sem PK: o mesmo assunto pode ser ligado 2x ao mesmo item' AS demo
+--------------
+
++---------------------------------------------------------------------------+
+| demo                                                                      |
++---------------------------------------------------------------------------+
+| --- 1.2 Junção sem PK: o mesmo assunto pode ser ligado 2x ao mesmo item   |
++---------------------------------------------------------------------------+
+--------------
+START TRANSACTION
+--------------
+
+--------------
+SELECT id_assunto FROM item_acervo_assunto WHERE id_item_acervo = 1 LIMIT 1 INTO @a
+--------------
+
+--------------
+INSERT INTO item_acervo_assunto (id_item_acervo, id_assunto) VALUES (1, @a)
+--------------
+
+--------------
+SELECT id_item_acervo, id_assunto, COUNT(*) AS vezes FROM item_acervo_assunto WHERE id_item_acervo=1 GROUP BY 1,2 HAVING COUNT(*)>1
+--------------
+
++----------------+------------+-------+
+| id_item_acervo | id_assunto | vezes |
++----------------+------------+-------+
+|              1 |          4 |     2 |
++----------------+------------+-------+
+--------------
+ROLLBACK
+--------------
+
+--------------
+SELECT '--- 1.3 Valores inválidos são aceitos (tudo com ROLLBACK, nada fica gravado)' AS demo
+--------------
+
++--------------------------------------------------------------------------------+
+| demo                                                                           |
++--------------------------------------------------------------------------------+
+| --- 1.3 Valores inválidos são aceitos (tudo com ROLLBACK, nada fica gravado)   |
++--------------------------------------------------------------------------------+
+--------------
+START TRANSACTION
+--------------
+
+--------------
+UPDATE item_acervo SET status = 'Perdido' WHERE id_item_acervo = 1
+--------------
+
+--------------
+SELECT id_item_acervo, status FROM item_acervo WHERE id_item_acervo = 1
+--------------
+
++----------------+---------+
+| id_item_acervo | status  |
++----------------+---------+
+|              1 | Perdido |
++----------------+---------+
+--------------
+UPDATE item_acervo SET status = 'ativo' WHERE id_item_acervo = 1
+--------------
+
+--------------
+SELECT status FROM item_acervo WHERE id_item_acervo = 1
+--------------
+
++--------+
+| status |
++--------+
+| ativo  |
++--------+
+--------------
+UPDATE item_acervo SET numero_paginas = -5 WHERE id_item_acervo = 1
+--------------
+
+--------------
+SELECT numero_paginas FROM item_acervo WHERE id_item_acervo = 1
+--------------
+
++----------------+
+| numero_paginas |
++----------------+
+|             -5 |
++----------------+
+--------------
+UPDATE livro SET isbn = '123' WHERE id_item_acervo = 1
+--------------
+
+--------------
+SELECT isbn FROM livro WHERE id_item_acervo = 1
+--------------
+
++------+
+| isbn |
++------+
+| 123  |
++------+
+--------------
+UPDATE revista SET mes = 13 WHERE id_item_acervo = (SELECT MIN(id_item_acervo) FROM (SELECT id_item_acervo FROM revista) r)
+--------------
+
+--------------
+SELECT MAX(mes) AS maior_mes FROM revista
+--------------
+
++-----------+
+| maior_mes |
++-----------+
+|        13 |
++-----------+
+--------------
+INSERT INTO usuario (ativo,email,nome,senha,sobrenome,tipo) VALUES (1,'x@x.com','Teste','123456','Silva','QUALQUER')
+--------------
+
+--------------
+SELECT email, senha, tipo FROM usuario
+--------------
+
++---------+--------+----------+
+| email   | senha  | tipo     |
++---------+--------+----------+
+| x@x.com | 123456 | QUALQUER |
++---------+--------+----------+
+--------------
+ROLLBACK
+--------------
+
+--------------
+SELECT '--- 1.4 status x ativo: o mesmo item é "disponível" ou "excluído" conforme a coluna consultada' AS demo
+--------------
+
++---------------------------------------------------------------------------------------------------+
+| demo                                                                                              |
++---------------------------------------------------------------------------------------------------+
+| --- 1.4 status x ativo: o mesmo item é "disponível" ou "excluído" conforme a coluna consultada    |
++---------------------------------------------------------------------------------------------------+
+--------------
+SELECT CASE WHEN i.status='Inativo' THEN 'status=Inativo, mas ativo=1' ELSE 'status disponível, mas ativo=0' END AS problema, COUNT(*) AS itens
+FROM item_acervo i LEFT JOIN livro l ON l.id_item_acervo=i.id_item_acervo LEFT JOIN revista r ON r.id_item_acervo=i.id_item_acervo LEFT JOIN jornal j ON j.id_item_acervo=i.id_item_acervo
+WHERE (i.status='Inativo' AND COALESCE(l.ativo,r.ativo,j.ativo)=1) OR (i.status<>'Inativo' AND COALESCE(l.ativo,r.ativo,j.ativo)=0)
+GROUP BY 1
+--------------
+
++---------------------------------+-------+
+| problema                        | itens |
++---------------------------------+-------+
+| status disponível, mas ativo=0  |    37 |
+| status=Inativo, mas ativo=1     |    62 |
++---------------------------------+-------+
+--------------
+SELECT i.id_item_acervo, i.titulo, i.status, COALESCE(l.ativo,r.ativo,j.ativo)+0 AS ativo_filha
+FROM item_acervo i LEFT JOIN livro l ON l.id_item_acervo=i.id_item_acervo LEFT JOIN revista r ON r.id_item_acervo=i.id_item_acervo LEFT JOIN jornal j ON j.id_item_acervo=i.id_item_acervo
+WHERE i.status='Inativo' AND COALESCE(l.ativo,r.ativo,j.ativo)=1 LIMIT 3
+--------------
+
++----------------+------------------------+---------+-------------+
+| id_item_acervo | titulo                 | status  | ativo_filha |
++----------------+------------------------+---------+-------------+
+|             61 | Retratos do Museu      | Inativo |           1 |
+|             67 | Vozes da Resistência   | Inativo |           1 |
+|             80 | Retratos do Povo Negro | Inativo |           1 |
++----------------+------------------------+---------+-------------+
+--------------
+SELECT '--- 1.5 Notas marcadas como privadas são lidas por qualquer conexão com SELECT' AS demo
+--------------
+
++----------------------------------------------------------------------------------+
+| demo                                                                             |
++----------------------------------------------------------------------------------+
+| --- 1.5 Notas marcadas como privadas são lidas por qualquer conexão com SELECT   |
++----------------------------------------------------------------------------------+
+--------------
+SELECT id_item_acervo, visibilidade_notas+0 AS publica, LEFT(notas,60) AS notas FROM item_acervo WHERE visibilidade_notas=0 AND notas IS NOT NULL LIMIT 3
+--------------
+
++----------------+---------+---------------------------------------------+
+| id_item_acervo | publica | notas                                       |
++----------------+---------+---------------------------------------------+
+|              4 |       0 | Capa danificada.                            |
+|              6 |       0 | Material de referência — consulta local.    |
+|              8 |       0 | Capa danificada.                            |
++----------------+---------+---------------------------------------------+
+--------------
+SELECT COUNT(*) AS notas_privadas_expostas FROM item_acervo WHERE visibilidade_notas=0 AND notas IS NOT NULL
+--------------
+
++-------------------------+
+| notas_privadas_expostas |
++-------------------------+
+|                     499 |
++-------------------------+
+--------------
+SELECT '--- 1.6 Exclusão física é permitida (o projeto diz que a exclusão é lógica)' AS demo
+--------------
+
++-----------------------------------------------------------------------------------+
+| demo                                                                              |
++-----------------------------------------------------------------------------------+
+| --- 1.6 Exclusão física é permitida (o projeto diz que a exclusão é lógica)       |
++-----------------------------------------------------------------------------------+
+--------------
+START TRANSACTION
+--------------
+
+--------------
+DELETE FROM item_acervo_assunto WHERE id_item_acervo = 1
+--------------
+
+--------------
+SELECT COUNT(*) AS ligacoes_do_item1_depois_do_delete FROM item_acervo_assunto WHERE id_item_acervo=1
+--------------
+
++------------------------------------+
+| ligacoes_do_item1_depois_do_delete |
++------------------------------------+
+|                                  0 |
++------------------------------------+
+--------------
+ROLLBACK
+--------------
+
+
+
+################################################################
+## PARTE 2 - MELHORIA 1 (integridade): aplicação
+################################################################
+
+
+################################################################
+## PARTE 2 - MELHORIA 1: as mesmas tentativas, agora barradas
+################################################################
+--------------
+SET NAMES utf8mb4
+--------------
+
+--------------
+SELECT '--- Mesmas tentativas da Parte 1, agora com a m1 aplicada (cada ERROR é o banco barrando)' AS demo
+--------------
+
++--------------------------------------------------------------------------------------------+
+| demo                                                                                       |
++--------------------------------------------------------------------------------------------+
+| --- Mesmas tentativas da Parte 1, agora com a m1 aplicada (cada ERROR é o banco barrando)  |
++--------------------------------------------------------------------------------------------+
+--------------
+SELECT id_assunto FROM item_acervo_assunto WHERE id_item_acervo = 1 LIMIT 1 INTO @a
+--------------
+
+--------------
+INSERT INTO item_acervo_assunto (id_item_acervo, id_assunto) VALUES (1, @a)
+--------------
+
+ERROR 1062 (23000) at line 5: Duplicate entry '1-4' for key 'item_acervo_assunto.PRIMARY'
+ERROR 3819 (HY000) at line 6: Check constraint 'chk_item_status' is violated.
+ERROR 3819 (HY000) at line 7: Check constraint 'chk_item_status' is violated.
+--------------
+UPDATE item_acervo SET status = 'Perdido' WHERE id_item_acervo = 1
+--------------
+
+--------------
+UPDATE item_acervo SET status = 'ativo' WHERE id_item_acervo = 1
+--------------
+
+--------------
+UPDATE item_acervo SET status = 'Restauracao' WHERE id_item_acervo = 1
+--------------
+
+ERROR 3819 (HY000) at line 8: Check constraint 'chk_item_status' is violated.
+ERROR 3819 (HY000) at line 9: Check constraint 'chk_item_paginas' is violated.
+--------------
+UPDATE item_acervo SET numero_paginas = -5 WHERE id_item_acervo = 1
+--------------
+
+ERROR 3819 (HY000) at line 10: Check constraint 'chk_livro_isbn' is violated.
+--------------
+UPDATE livro SET isbn = '123' WHERE id_item_acervo = 1
+--------------
+
+--------------
+UPDATE revista SET mes = 13 WHERE id_item_acervo = (SELECT MIN(id_item_acervo) FROM (SELECT id_item_acervo FROM revista) r)
+--------------
+
+ERROR 3819 (HY000) at line 11: Check constraint 'chk_revista_mes' is violated.
+--------------
+INSERT INTO usuario (ativo,email,nome,senha,sobrenome,tipo) VALUES (1,'x@x.com','Teste','123456','Silva','ADMIN')
+--------------
+
+ERROR 3819 (HY000) at line 12: Check constraint 'chk_usuario_senha' is violated.
+--------------
+SELECT '--- E o que é válido continua funcionando:' AS demo
+--------------
+
++----------------------------------------------+
+| demo                                         |
++----------------------------------------------+
+| --- E o que é válido continua funcionando:   |
++----------------------------------------------+
+--------------
+START TRANSACTION
+--------------
+
+--------------
+UPDATE item_acervo SET status = 'Restauração' WHERE id_item_acervo = 1
+--------------
+
+--------------
+SELECT id_item_acervo, status FROM item_acervo WHERE id_item_acervo = 1
+--------------
+
++----------------+---------------+
+| id_item_acervo | status        |
++----------------+---------------+
+|              1 | Restauração   |
++----------------+---------------+
+--------------
+INSERT INTO usuario (ativo,email,nome,senha,sobrenome,tipo) VALUES (1,'teste@museu.com','Teste','$2a$10$7EqJtq98hPqEX7fNZaFWoOhi5BWXq0F1H1fW8bQ0n1VZ0cG0a1b2.','Silva','BIBLIOTECARIO')
+--------------
+
+--------------
+SELECT email, LENGTH(senha) AS tam_hash FROM usuario
+--------------
+
++-----------------+----------+
+| email           | tam_hash |
++-----------------+----------+
+| teste@museu.com |       60 |
++-----------------+----------+
+--------------
+ROLLBACK
+--------------
+
+--------------
+SELECT '--- Constraints criadas' AS demo
+--------------
+
++-------------------------+
+| demo                    |
++-------------------------+
+| --- Constraints criadas |
++-------------------------+
+--------------
+SELECT TABLE_NAME, CONSTRAINT_NAME, CONSTRAINT_TYPE FROM information_schema.TABLE_CONSTRAINTS
+WHERE TABLE_SCHEMA='museutrezemaio2' AND (CONSTRAINT_TYPE='CHECK' OR CONSTRAINT_NAME LIKE 'pk\_item\_acervo%') ORDER BY 1,2
+--------------
+
++-------------+-------------------+-----------------+
+| TABLE_NAME  | CONSTRAINT_NAME   | CONSTRAINT_TYPE |
++-------------+-------------------+-----------------+
+| colaborador | chk_colab_tipo    | CHECK           |
+| item_acervo | chk_item_paginas  | CHECK           |
+| item_acervo | chk_item_status   | CHECK           |
+| item_acervo | chk_item_tipo     | CHECK           |
+| livro       | chk_livro_ano     | CHECK           |
+| livro       | chk_livro_isbn    | CHECK           |
+| revista     | chk_revista_ano   | CHECK           |
+| revista     | chk_revista_issn  | CHECK           |
+| revista     | chk_revista_mes   | CHECK           |
+| usuario     | chk_usuario_senha | CHECK           |
+| usuario     | chk_usuario_tipo  | CHECK           |
++-------------+-------------------+-----------------+
+
+
+################################################################
+## PARTE 3 - MELHORIA 2 (status x ativo): aplicação e validação
+################################################################
+ERROR 3819 (HY000) at line 10: Check constraint 'chk_item_status' is violated.
+--------------
+SET NAMES utf8mb4
+--------------
+
+--------------
+SELECT '--- m2: inconsistências depois da correção (eram 99)' AS demo
+--------------
+
++---------------------------------------------------------+
+| demo                                                    |
++---------------------------------------------------------+
+| --- m2: inconsistências depois da correção (eram 99)    |
++---------------------------------------------------------+
+--------------
+SELECT COUNT(*) AS inconsistencias FROM vw_inconsistencia_status
+--------------
+
++-----------------+
+| inconsistencias |
++-----------------+
+|               0 |
++-----------------+
+--------------
+SELECT '--- Procedure: inativar item => filha e exemplares acompanham' AS demo
+--------------
+
++---------------------------------------------------------------+
+| demo                                                          |
++---------------------------------------------------------------+
+| --- Procedure: inativar item => filha e exemplares acompanham |
++---------------------------------------------------------------+
+--------------
+SELECT e.id_acervo INTO @id FROM exemplar e JOIN item_acervo i ON i.id_item_acervo=e.id_acervo WHERE e.ativo=1 AND i.status='Ativo' LIMIT 1
+--------------
+
+--------------
+CALL sp_alterar_status_item(@id, 'Inativo')
+--------------
+
++----------------+----------------------------+---------+-------------+-------------------+
+| id_item_acervo | titulo                     | status  | ativo_filha | exemplares_ativos |
++----------------+----------------------------+---------+-------------+-------------------+
+|              1 | Trajetórias do Povo Negro  | Inativo |           0 |                 0 |
++----------------+----------------------------+---------+-------------+-------------------+
+--------------
+CALL sp_alterar_status_item(@id, 'Ativo')
+--------------
+
++----------------+----------------------------+--------+-------------+-------------------+
+| id_item_acervo | titulo                     | status | ativo_filha | exemplares_ativos |
++----------------+----------------------------+--------+-------------+-------------------+
+|              1 | Trajetórias do Povo Negro  | Ativo  |           1 |                 0 |
++----------------+----------------------------+--------+-------------+-------------------+
+--------------
+SELECT '--- Procedure com status inválido: erro e rollback (nada muda)' AS demo
+--------------
+
++-----------------------------------------------------------------+
+| demo                                                            |
++-----------------------------------------------------------------+
+| --- Procedure com status inválido: erro e rollback (nada muda)  |
++-----------------------------------------------------------------+
+--------------
+CALL sp_alterar_status_item(@id, 'Perdido')
+--------------
+
+ERROR 1644 (45000) at line 12: Item do acervo não encontrado.
+--------------
+SELECT status FROM item_acervo WHERE id_item_acervo=@id
+--------------
+
++--------+
+| status |
++--------+
+| Ativo  |
++--------+
+--------------
+CALL sp_alterar_status_item(99999, 'Ativo')
+--------------
+
+ERROR 1644 (45000) at line 18: Não é possível ter exemplar ativo de um item inativo.
+--------------
+SELECT '--- Trigger (b): app faz exclusão lógica só na filha => status do item acompanha' AS demo
+--------------
+
++-------------------------------------------------------------------------------------+
+| demo                                                                                |
++-------------------------------------------------------------------------------------+
+| --- Trigger (b): app faz exclusão lógica só na filha => status do item acompanha    |
++-------------------------------------------------------------------------------------+
+--------------
+START TRANSACTION
+--------------
+
+--------------
+UPDATE livro SET ativo = 0 WHERE id_item_acervo = 1
+--------------
+
+--------------
+SELECT i.status, l.ativo+0 AS ativo_filha FROM item_acervo i JOIN livro l USING (id_item_acervo) WHERE id_item_acervo=1
+--------------
+
++---------+-------------+
+| status  | ativo_filha |
++---------+-------------+
+| Inativo |           0 |
++---------+-------------+
+--------------
+SELECT '--- Trigger (c): reativar exemplar de item inativo é barrado' AS demo
+--------------
+
++---------------------------------------------------------------+
+| demo                                                          |
++---------------------------------------------------------------+
+| --- Trigger (c): reativar exemplar de item inativo é barrado  |
++---------------------------------------------------------------+
+--------------
+UPDATE exemplar SET ativo = 1 WHERE id_acervo = 1
+--------------
+
+--------------
+ROLLBACK
+--------------
+
+--------------
+SELECT '--- Trigger (a): inativar 19 itens com UM update; view continua em 0' AS demo
+--------------
+
++----------------------------------------------------------------------+
+| demo                                                                 |
++----------------------------------------------------------------------+
+| --- Trigger (a): inativar 19 itens com UM update; view continua em 0 |
++----------------------------------------------------------------------+
+--------------
+START TRANSACTION
+--------------
+
+--------------
+UPDATE item_acervo SET status='Inativo' WHERE id_item_acervo BETWEEN 2 AND 20
+--------------
+
+--------------
+SELECT COUNT(*) AS inconsistencias FROM vw_inconsistencia_status
+--------------
+
++-----------------+
+| inconsistencias |
++-----------------+
+|               0 |
++-----------------+
+--------------
+ROLLBACK
+--------------
+
+
+
+################################################################
+## PARTE 4 - MELHORIA 3 (catálogo e acessos)
+################################################################
+== como relatorio_museu ==
+--------------
+SELECT COUNT(*) AS itens_no_catalogo, SUM(notas IS NOT NULL) AS com_notas_publicas FROM museutrezemaio2.vw_catalogo_publico
+--------------
+
++-------------------+--------------------+
+| itens_no_catalogo | com_notas_publicas |
++-------------------+--------------------+
+|               935 |                198 |
++-------------------+--------------------+
+--------------
+SELECT id, tipo, titulo, ano, editora, LEFT(colaboradores,40) AS colaboradores FROM museutrezemaio2.vw_catalogo_publico LIMIT 3
+--------------
+
++------+-------+----------------------------+------+-------------------+-------------------------------------------+
+| id   | tipo  | titulo                     | ano  | editora           | colaboradores                             |
++------+-------+----------------------------+------+-------------------+-------------------------------------------+
+|    1 | Livro | Trajetórias do Povo Negro  | 1916 | Editora Liberdade | Rafael Dias (Autor); Xavier Mendes (Edit  |
+|    2 | Livro | Retratos do Povo Negro     | 1957 | Editora Horizonte | Ana Araújo (Autor); Carla Campos (Ilustr  |
+|    3 | Livro | Memórias da Abolição       | 1989 | Editora Baobá     | Conceição Gonzalez (Autor)                |
++------+-------+----------------------------+------+-------------------+-------------------------------------------+
+--------------
+SELECT * FROM museutrezemaio2.item_acervo LIMIT 1
+--------------
+
+ERROR 1142 (42000) at line 3: SELECT command denied to user 'relatorio_museu'@'localhost' for table 'item_acervo'
+--------------
+SELECT email, senha FROM museutrezemaio2.usuario
+--------------
+
+ERROR 1142 (42000) at line 4: SELECT command denied to user 'relatorio_museu'@'localhost' for table 'usuario'
+== como app_museu ==
+--------------
+UPDATE museutrezemaio2.item_acervo SET idioma='Português' WHERE id_item_acervo=1
+--------------
+
+--------------
+SELECT ROW_COUNT() AS linhas_alteradas
+--------------
+
++------------------+
+| linhas_alteradas |
++------------------+
+|                1 |
++------------------+
+--------------
+DELETE FROM museutrezemaio2.item_acervo WHERE id_item_acervo=1
+--------------
+
+ERROR 1142 (42000) at line 3: DELETE command denied to user 'app_museu'@'localhost' for table 'item_acervo'
+--------------
+DROP TABLE museutrezemaio2.acesso
+--------------
+
+ERROR 1142 (42000) at line 4: DROP command denied to user 'app_museu'@'localhost' for table 'acesso'
+
+
+################################################################
+## PARTE 5 - MELHORIA 4 (índices): EXPLAIN antes e depois
+################################################################
+--------------
+SET NAMES utf8mb4
+--------------
+
+--------------
+SELECT '--- m4 ANTES: sem índice (type = ALL)' AS demo
+--------------
+
++----------------------------------------+
+| demo                                   |
++----------------------------------------+
+| --- m4 ANTES: sem índice (type = ALL)  |
++----------------------------------------+
+--------------
+EXPLAIN SELECT COUNT(*) FROM acesso WHERE data_hora >= NOW() - INTERVAL 30 DAY
+--------------
+
++----+-------------+--------+------------+------+---------------+------+---------+------+-------+----------+-------------+
+| id | select_type | table  | partitions | type | possible_keys | key  | key_len | ref  | rows  | filtered | Extra       |
++----+-------------+--------+------------+------+---------------+------+---------+------+-------+----------+-------------+
+|  1 | SIMPLE      | acesso | NULL       | ALL  | NULL          | NULL | NULL    | NULL | 99843 |    33.33 | Using where |
++----+-------------+--------+------------+------+---------------+------+---------+------+-------+----------+-------------+
+--------------
+EXPLAIN SELECT id_item_acervo, titulo FROM item_acervo WHERE titulo LIKE '%Abolição%'
+--------------
+
++----+-------------+-------------+------------+------+---------------+------+---------+------+------+----------+-------------+
+| id | select_type | table       | partitions | type | possible_keys | key  | key_len | ref  | rows | filtered | Extra       |
++----+-------------+-------------+------------+------+---------------+------+---------+------+------+----------+-------------+
+|  1 | SIMPLE      | item_acervo | NULL       | ALL  | NULL          | NULL | NULL    | NULL | 1000 |    11.11 | Using where |
++----+-------------+-------------+------------+------+---------------+------+---------+------+------+----------+-------------+
+--------------
+EXPLAIN SELECT id_item_acervo, titulo FROM item_acervo WHERE tipo = 'Livro' AND status = 'Restauração'
+--------------
+
++----+-------------+-------------+------------+------+---------------+------+---------+------+------+----------+-------------+
+| id | select_type | table       | partitions | type | possible_keys | key  | key_len | ref  | rows | filtered | Extra       |
++----+-------------+-------------+------------+------+---------------+------+---------+------+------+----------+-------------+
+|  1 | SIMPLE      | item_acervo | NULL       | ALL  | NULL          | NULL | NULL    | NULL | 1000 |     1.00 | Using where |
++----+-------------+-------------+------------+------+---------------+------+---------+------+------+----------+-------------+
+--------------
+SET NAMES utf8mb4
+--------------
+
+--------------
+SELECT '--- m4 DEPOIS: com índice' AS demo
+--------------
+
++----------------------------+
+| demo                       |
++----------------------------+
+| --- m4 DEPOIS: com índice  |
++----------------------------+
+--------------
+EXPLAIN SELECT COUNT(*) FROM acesso WHERE data_hora >= NOW() - INTERVAL 30 DAY
+--------------
+
++----+-------------+--------+------------+-------+----------------------+----------------------+---------+------+-------+----------+--------------------------+
+| id | select_type | table  | partitions | type  | possible_keys        | key                  | key_len | ref  | rows  | filtered | Extra                    |
++----+-------------+--------+------------+-------+----------------------+----------------------+---------+------+-------+----------+--------------------------+
+|  1 | SIMPLE      | acesso | NULL       | range | idx_acesso_data_hora | idx_acesso_data_hora | 9       | NULL | 15124 |   100.00 | Using where; Using index |
++----+-------------+--------+------------+-------+----------------------+----------------------+---------+------+-------+----------+--------------------------+
+--------------
+EXPLAIN SELECT id_item_acervo, titulo FROM item_acervo WHERE MATCH(titulo, subtitulo) AGAINST ('Abolição' IN NATURAL LANGUAGE MODE)
+--------------
+
++----+-------------+-------------+------------+----------+-----------------+-----------------+---------+-------+------+----------+-------------------------------+
+| id | select_type | table       | partitions | type     | possible_keys   | key             | key_len | ref   | rows | filtered | Extra                         |
++----+-------------+-------------+------------+----------+-----------------+-----------------+---------+-------+------+----------+-------------------------------+
+|  1 | SIMPLE      | item_acervo | NULL       | fulltext | ftx_item_titulo | ftx_item_titulo | 0       | const |    1 |   100.00 | Using where; Ft_hints: sorted |
++----+-------------+-------------+------------+----------+-----------------+-----------------+---------+-------+------+----------+-------------------------------+
+--------------
+EXPLAIN SELECT id_item_acervo, titulo FROM item_acervo WHERE tipo = 'Livro' AND status = 'Restauração'
+--------------
+
++----+-------------+-------------+------------+------+----------------------+----------------------+---------+-------------+------+----------+-------+
+| id | select_type | table       | partitions | type | possible_keys        | key                  | key_len | ref         | rows | filtered | Extra |
++----+-------------+-------------+------------+------+----------------------+----------------------+---------+-------------+------+----------+-------+
+|  1 | SIMPLE      | item_acervo | NULL       | ref  | idx_item_tipo_status | idx_item_tipo_status | 2044    | const,const |   42 |   100.00 | NULL  |
++----+-------------+-------------+------------+------+----------------------+----------------------+---------+-------------+------+----------+-------+
+--------------
+SELECT (SELECT COUNT(*) FROM item_acervo WHERE titulo LIKE '%Abolição%' OR subtitulo LIKE '%Abolição%') AS com_like,
+       (SELECT COUNT(*) FROM item_acervo WHERE MATCH(titulo, subtitulo) AGAINST ('Abolição' IN NATURAL LANGUAGE MODE)) AS com_match
+--------------
+
++----------+-----------+
+| com_like | com_match |
++----------+-----------+
+|       48 |        48 |
++----------+-----------+

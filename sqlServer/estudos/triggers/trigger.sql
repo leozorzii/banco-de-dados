@@ -100,7 +100,8 @@ END;
 GO
 -- TESTANDO COM UM INSERT
 insert into livro values('97211222458','senta aqui','2005',4,3);
-
+SELECT *
+FROM Livro
 
 SELECT *
 FROM Categoria AS C
@@ -108,6 +109,79 @@ INNER JOIN Livro AS L
 ON C.id = L.fk_categoria
 WHERE C.id = 3
 
+-- 5 - cria um trigger que restrinja a exclusao de categorias na tabela
+-- Categoria se houver livros associados a essa categoria
+GO
+CREATE OR ALTER TRIGGER trg_restringe_exclusao
+ON Categoria
+INSTEAD OF DELETE
+AS
+BEGIN
+    IF EXISTS(
+        SELECT 1 
+        FROM Livro AS L 
+        JOIN deleted d ON L.fk_categoria = d.id
+        )
+        BEGIN
+            RAISERROR('Nao é possivel excluir categoria pois ela esta ligada a um livro', 16, 1)
+        END
+    ELSE
+        BEGIN
+            DELETE FROM Categoria
+            WHERE id IN (SELECT id FROM deleted)
+        END
+END;
+GO
+
+CREATE TABLE Auditoria(
+  id INT IDENTITY(1,1) PRIMARY KEY,
+    isbn VARCHAR(20),
+    titulo_antigo VARCHAR(200),
+    titulo_novo VARCHAR(200),
+    data_alteracao DATETIME DEFAULT GETDATE()
+);
+GO
+-- 6 - crie um trigger que registre em uma tabela de auditoria sempre que um livro for atualizado na tabela livro
+GO
+CREATE OR ALTER TRIGGER trg_atualiza_auditoria
+ON Livro
+AFTER UPDATE
+AS
+BEGIN
+    INSERT INTO Auditoria(isbn, titulo_antigo, titulo_novo)
+    SELECT d.isbn, d.titulo, i.titulo
+    FROM inserted as i
+    JOIN deleted as d ON d.isbn = i.isbn
+END
+GO 
+
+
+UPDATE Livro
+SET titulo = 'Tome mardito'
+WHERE isbn = '124124123'
+
+
+-- 7 - crie um trigger que atualize automaticamente o campo nacionalidade na tabela
+-- Autor para 'Desconhecida' sempre que um autor for excluido da tabela Autor
+
+GO
+CREATE OR ALTER TRIGGER trg_autor_nacionalidade_desconhecida
+ON Autor
+INSTEAD OF DELETE
+AS
+BEGIN
+    UPDATE A
+    SET A.nacionalidade = 'Desconhecida'
+    FROM Autor AS A
+    INNER JOIN deleted AS d ON A.id = d.id;
+END;
+GO
+
+DELETE FROM Autor
+WHERE id = 1;
+
+SELECT *
+FROM Autor;
 
 
 

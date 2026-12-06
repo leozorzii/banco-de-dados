@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pitch - Banco do Museu Treze de Maio</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:#dfe6ee;font-family:'Segoe UI',system-ui,Arial,sans-serif;color:#12324a}
+#wrap{position:fixed;inset:0;overflow:hidden}
+#stage{position:absolute;left:50%;top:50%;width:1280px;height:720px;transform-origin:center center}
+.slide{position:absolute;inset:0;width:1280px;height:720px;background:#f8fafc;padding:30px 48px 26px;display:none;flex-direction:column;--ac:#12324a;overflow:hidden}
+.slide.on{display:flex;animation:slideIn .45s cubic-bezier(.2,.7,.2,1)}
+@keyframes slideIn{from{opacity:0;transform:translateX(40px)}to{opacity:1;transform:none}}
+header{display:flex;align-items:center;gap:18px;margin-bottom:8px}
+h1{font-size:56px;margin:0 0 12px;line-height:1.1}h2{font-size:34px;margin:0;color:#12324a}
+.grad{background:linear-gradient(90deg,#2563eb,#7c3aed);-webkit-background-clip:text;background-clip:text;color:transparent}
+.tag{background:var(--ac);color:#fff;font-weight:700;font-size:16px;padding:6px 14px;border-radius:999px;white-space:nowrap}
+.tag.neutro{background:#475569}
+[data-at]{opacity:0;transform:translateY(14px);transition:opacity .45s ease,transform .45s ease;pointer-events:none}
+[data-at].vis{opacity:1;transform:none;pointer-events:auto}
+.stepper{display:flex;gap:8px;margin:2px 0 12px}
+.chip{flex:1;display:flex;align-items:center;gap:8px;font-size:15px;font-weight:600;padding:7px 12px;border-radius:999px;background:#e8edf3;color:#64748b;transition:all .35s}
+.chip b{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#cbd5e1;color:#fff;font-size:13px}
+.chip.done{background:#e3eefc;color:#334e68}.chip.done b{background:#94a3b8}
+.chip.active{background:var(--ac);color:#fff;box-shadow:0 4px 14px #0003;transform:translateY(-2px)}.chip.active b{background:#fff;color:var(--ac)}
+.main{position:relative;flex:1;min-height:0}
+.pn{position:absolute;inset:0;display:flex;flex-direction:column}
+.pn:not(.vis){visibility:hidden}.pn.vis{visibility:visible}
+.eyebrow{font-size:16px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--ac);margin:2px 0 12px}
+.two{display:grid;grid-template-columns:1.5fr 1fr;gap:34px;align-items:center;flex:1}
+.lead{font-size:30px;line-height:1.4;margin:0}
+.stat{background:#fff;border-radius:20px;padding:30px 24px;text-align:center;box-shadow:0 6px 24px #0002;border-top:10px solid var(--ac)}
+.stat .big{font-size:104px;font-weight:800;color:var(--ac);line-height:1}.stat .slbl{font-size:21px;color:#334e68;margin-top:10px}
+.steps{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:18px;flex:1;justify-content:center}
+.steps .it{display:flex;gap:18px;align-items:center;font-size:27px;line-height:1.35;background:#fff;border-radius:16px;padding:18px 24px;box-shadow:0 3px 12px #0002;border-left:8px solid var(--ac);opacity:0}
+.pn.vis .steps .it{animation:slideUp .5s both;animation-delay:calc(var(--i)*.22s)}
+@keyframes slideUp{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
+.bul{flex:0 0 40px;height:40px;border-radius:50%;background:var(--ac);color:#fff;font-weight:800;display:grid;place-items:center;font-size:20px}
+.pills{display:flex;gap:14px;flex-wrap:wrap;margin:14px 0 26px}
+.pill{background:var(--ac);color:#fff;font-weight:700;font-size:24px;padding:12px 24px;border-radius:999px;box-shadow:0 4px 14px #0003;opacity:0}
+.pn.vis .pill{animation:pop .5s both}.pn.vis .pill:nth-child(2){animation-delay:.15s}.pn.vis .pill:nth-child(3){animation-delay:.3s}.pn.vis .pill:nth-child(4){animation-delay:.45s}
+@keyframes pop{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
+.lead2{font-size:27px;line-height:1.5;background:#fff;border-radius:16px;padding:24px 30px;box-shadow:0 3px 12px #0002;border-left:8px solid var(--ac);margin:0}
+.code{background:#f1f5f9;border:2px solid #cbd5e1;border-radius:14px;padding:16px 22px;font:16px/1.5 Consolas,'Cascadia Mono',monospace;flex:1;overflow:hidden;white-space:pre}
+.ln{opacity:0}.pn.vis .ln{animation:lineIn .35s both;animation-delay:var(--d)}
+.kw{color:#7c3aed;font-weight:700}.st{color:#b45309}.cm{color:#64748b;font-style:italic}
+@keyframes lineIn{from{opacity:0;transform:translateX(-10px)}to{opacity:1;transform:none}}
+.val .cols{display:grid;grid-template-columns:1fr 1.25fr;gap:16px;flex:1;min-height:0;position:relative}
+.dep{display:flex;flex-direction:column;min-height:0}.dep .term{flex:1}
+.ph{position:absolute;right:0;top:0;bottom:0;width:calc(55.5% - 8px);display:grid;place-items:center;text-align:center;font-size:22px;color:#64748b;border:3px dashed #cbd5e1;border-radius:12px;padding:20px}
+.term{background:#eef2f7;border-radius:10px;border:2px solid #cbd5e1;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.term.antes{border-color:#f0b4ae}.term.depois{border-color:#9bd4b0}
+.th{font-weight:800;font-size:14px;letter-spacing:.08em;padding:5px 14px}
+.antes .th{background:#fde8e6;color:#b42318}.depois .th{background:#e1f4e8;color:#067647}
+.term pre{margin:0;padding:8px 12px;font:14px/1.4 Consolas,'Cascadia Mono',monospace;color:#1f2937;overflow:hidden;white-space:pre;flex:1}
+.term.m4 pre{font-size:15.5px;line-height:1.9}.term.m4 .err,.term.m4 .row,.term.m4 .ok{white-space:pre}
+.term pre>div{opacity:0}.pn.vis .term pre>div{animation:lineIn .3s both;animation-delay:var(--d)}
+.cmd{color:#0b3d91;font-weight:600;margin-top:4px;white-space:pre-wrap;word-break:break-word}.pr{color:#64748b}
+.err{color:#b42318;font-weight:700;white-space:pre-wrap;word-break:break-word;background:#fdecea;padding:1px 4px;border-radius:3px;margin:1px 0}
+.ok{color:#067647;font-weight:700}
+.bens{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;flex:1;align-items:center}
+.bc{background:#fff;border-radius:18px;padding:34px 26px;box-shadow:0 6px 22px #0002;border-top:10px solid var(--ac);text-align:center;min-height:300px;display:flex;flex-direction:column;justify-content:center;opacity:0}
+.pn.vis .bc{animation:pop .55s both;animation-delay:calc(var(--i)*.2s)}
+.bc .ic{font-size:64px;margin-bottom:14px}.bc p{font-size:25px;line-height:1.4;margin:0}
+.just{font-size:18px;margin:12px 0 0;padding:10px 16px;background:#fff;border-left:6px solid var(--ac);border-radius:6px;line-height:1.35;box-shadow:0 1px 3px #0001}
+.capa{justify-content:center;padding-left:80px;background:linear-gradient(135deg,#f8fafc 50%,#e3edf9)}
+.capa>*{position:relative;z-index:1}
+.blob{position:absolute!important;border-radius:50%;filter:blur(60px);opacity:.35;z-index:0!important;animation:float 9s ease-in-out infinite alternate}
+.b1{width:420px;height:420px;background:#2563eb;right:-80px;top:-100px}.b2{width:360px;height:360px;background:#7c3aed;right:180px;bottom:-140px;animation-delay:-4s}
+@keyframes float{to{transform:translate(-40px,30px) scale(1.12)}}
+.capa .kicker{font-size:19px;color:#475569;margin-bottom:20px}.capa .sub{font-size:28px;color:#334e68;margin:0 0 36px}
+.autores{font-size:26px;margin-bottom:10px}.rodape{font-size:18px;color:#475569}
+.fim{align-items:center;text-align:center;padding-left:48px}
+.grid2{display:grid;grid-template-columns:1.3fr 1fr;gap:28px;flex:1;align-items:center}
+ul.big{font-size:25px;line-height:1.45;padding-left:24px;margin:0}ul.big li{margin-bottom:12px}
+ul.centro{list-style:none;padding:0;margin:0 0 30px}
+code{background:#e5ebf2;padding:1px 6px;border-radius:4px;font-family:Consolas,monospace;font-size:.88em}
+.card{background:#fff;border-radius:14px;padding:26px 30px;box-shadow:0 2px 8px #0002}
+.card .num{font-size:64px;font-weight:800;color:#1d4ed8;line-height:1}.card .lbl{font-size:20px;margin:2px 0 18px;color:#334e68}
+.card .num.ok{color:#067647}.card .mini{font-size:16px;color:#475569;margin:0}
+.card h3{margin:0 0 10px;font-size:26px}.card ul{margin:0;padding-left:22px;font-size:21px;line-height:1.45}.card li{margin-bottom:10px}
+.card.verde{border-top:8px solid #059669}.card.ambar{border-top:8px solid #d97706}
+.cards4{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;flex:1;align-items:center}
+.cards4 .c{background:#fff;border-radius:14px;padding:22px 20px;border-top:8px solid var(--ac);box-shadow:0 2px 8px #0002;min-height:380px}
+.cards4 .n{font-size:15px;font-weight:800;color:var(--ac)}.cards4 h3{font-size:25px;margin:6px 0 8px}.cards4 p{font-size:18px;line-height:1.45;margin:0}
+.kpi{font-size:60px;font-weight:800;color:var(--ac);line-height:1.05}.kl{font-size:16px;color:#475569;margin-bottom:12px}
+.notes{display:none}#ntbox{display:none}
+body.showNotes #ntbox{display:block;position:fixed;left:0;right:0;bottom:0;background:#12324aee;color:#fff;font-size:18px;line-height:1.4;padding:14px 28px;z-index:9}
+#cnt{position:fixed;right:14px;top:10px;font-size:14px;color:#475569;z-index:5}
+#bar{position:fixed;left:0;top:0;height:5px;background:linear-gradient(90deg,#2563eb,#7c3aed);width:0;transition:width .4s;z-index:6}
+@media print{
+ @page{size:1280px 720px;margin:0}html,body,#wrap{position:static;height:auto;background:#fff}
+ #stage{position:static;transform:none!important;width:1280px;height:auto}
+ .slide{display:flex!important;position:relative;page-break-after:always;break-after:page;animation:none!important}
+ [data-at]{opacity:1!important;transform:none!important}
+ .m .pn{visibility:visible!important}.m .pn:not([data-print]){display:none!important}
+ .ln,.term pre>div,.it,.pill,.bc{opacity:1!important;animation:none!important}.ph{display:none!important}
+ #cnt,#bar,#ntbox{display:none!important}}
+</style></head><body>
+<!-- Seta direita/espaço: avança etapa | seta esquerda: volta | setas cima/baixo: pula slide | N: notas | F: tela cheia | Ctrl+P: PDF -->
+<div id="bar"></div>
+<div id="wrap"><div id="stage">
+<section class="slide capa" data-frags="1">
+  <div class="blob b1"></div><div class="blob b2"></div>
+  <div class="kicker">Disciplina de Implementação de Banco de Dados · Trabalho Extensionista</div>
+  <h1>Banco de dados do <span class="grad">Museu Treze de Maio</span></h1>
+  <p class="sub">Análise do banco e 4 melhorias: o que mudou, antes e depois</p>
+  <div class="autores"><b>Leonardo Zorzi</b> e <b>João Messias</b></div>
+  <div class="rodape">Prof. Herysson Rodrigues Figueiredo · Universidade Franciscana (UFN) · MySQL 8</div>
+  <aside class="notes">[Leonardo · 0:30] Boa tarde. Somos o Leonardo e o João. Vamos mostrar o que encontramos no banco do Museu Treze de Maio e as quatro melhorias que implementamos. Para cada uma: situação, solução, justificativa, implementação, validação e benefícios, sempre com antes e depois. (Seta para a direita avança cada etapa.)</aside>
+</section>
+<section class="slide" data-frags="4">
+  <header><span class="tag neutro">Contexto</span><h2>O banco que analisamos</h2></header>
+  <div class="grid2">
+    <ul class="big">
+      <li data-at="1-9">Sistema do acervo do museu: <b>livros, revistas e jornais</b>, exemplares, editoras, colaboradores, assuntos e usuários.</li>
+      <li data-at="2-9">Aplicação <b>Spring Boot + Hibernate</b> com <code>ddl-auto = update</code>: o banco foi gerado pelo Java.</li>
+      <li data-at="3-9"><b>Herança JOINED</b>: <code>item_acervo</code> é o pai; <code>livro</code>, <code>revista</code> e <code>jornal</code> são filhas.</li>
+      <li data-at="4-9"><b>Exclusão lógica</b>: o campo <code>ativo</code> marca o registro como inativo.</li>
+    </ul>
+    <div class="card" data-at="1-9">
+      <div class="num"><span class="count" data-to="1000" data-suffix="">0</span></div><div class="lbl">itens no acervo</div>
+      <div class="num"><span class="count" data-to="300" data-suffix="">0</span></div><div class="lbl">exemplares físicos</div>
+      <p class="mini">Como analisamos: scripts de criação, dados de exemplo e dicionário de dados, depois testes direto no SQL.</p>
+    </div>
+  </div>
+  <p class="just" data-at="4-9"><b>Ideia central:</b> as regras de negócio vivem no Java. Direto no SQL, o banco aceita quase tudo.</p>
+  <aside class="notes">[Leonardo · 1:00] (4 cliques) Estudamos os scripts, os dados e o dicionário. O sistema usa Hibernate, então as tabelas foram geradas pelo Java. Há herança: item_acervo é o pai e livro, revista e jornal são filhas. A exclusão é lógica, pelo campo ativo. Quando testamos direto no SQL, vimos que o banco aceita quase tudo.</aside>
+</section>
+<section class="slide" data-frags="4">
+  <header><span class="tag neutro">Diagnóstico</span><h2>O que encontramos de errado</h2></header>
+  <div class="cards4">
+    <div class="c" data-at="1-9" style="--ac:#2563eb"><div class="n">M1</div><h3>Integridade</h3><div class="kpi"><span class="count" data-to="2" data-suffix="">0</span></div><div class="kl">junções sem chave primária</div><p>Status <code>Perdido</code>, páginas <code>-5</code>, ISBN <code>123</code>, senha em texto puro.</p></div>
+    <div class="c" data-at="2-9" style="--ac:#059669"><div class="n">M2</div><h3>Status × ativo</h3><div class="kpi"><span class="count" data-to="99" data-suffix="">0</span></div><div class="kl">itens contraditórios</div><p>62 inativos com <code>ativo = 1</code> e 37 disponíveis com <code>ativo = 0</code>.</p></div>
+    <div class="c" data-at="3-9" style="--ac:#d97706"><div class="n">M3</div><h3>Acessos</h3><div class="kpi"><span class="count" data-to="499" data-suffix="">0</span></div><div class="kl">notas privadas expostas</div><p>Qualquer SELECT lê tudo e só existe o <code>root</code> no servidor.</p></div>
+    <div class="c" data-at="4-9" style="--ac:#7c3aed"><div class="n">M4</div><h3>Desempenho</h3><div class="kpi"><span class="count" data-to="99820" data-suffix="">0</span></div><div class="kl">linhas lidas (type = ALL)</div><p>Data, título e tipo/status varrem a tabela inteira.</p></div>
+  </div>
+  <p class="just" data-at="4-9">Cada problema foi medido no banco original antes de propor qualquer mudança.</p>
+  <aside class="notes">[Leonardo · 0:40] (4 cliques) Quatro tipos de problema, todos medidos no banco original: integridade, consistência entre status e ativo, segurança e desempenho. Agora, cada um com os seis passos.</aside>
+</section>
+<section class="slide m" data-frags="7" style="--ac:#2563eb">
+  <header><span class="tag">Melhoria 1</span><h2>Integridade: PK composta e CHECK</h2></header>
+  <div class="stepper"><span class="chip" data-s="1"><b>1</b>Situação</span><span class="chip" data-s="2"><b>2</b>Solução</span><span class="chip" data-s="3"><b>3</b>Justificativa</span><span class="chip" data-s="4"><b>4</b>Implementação</span><span class="chip" data-s="5"><b>5</b>Validação</span><span class="chip" data-s="6"><b>6</b>Benefícios</span></div>
+  <div class="main">
+    <div class="pn" data-at="1-1"><div class="eyebrow">1 · Situação identificada</div>
+      <div class="two"><p class="lead">O banco aceita o <b>mesmo assunto ligado duas vezes</b> ao mesmo item, status que não existe, páginas negativas, ISBN inválido e senha em texto puro.</p>
+      <div class="stat"><div class="big"><span class="count" data-to="2" data-suffix="">0</span></div><div class="slbl">tabelas de junção sem chave primária</div></div></div></div>
+    <div class="pn" data-at="2-2"><div class="eyebrow">2 · Proposta de solução</div><ul class="steps"><li class="it" style="--i:0"><span class="bul">1</span><span>Chave primária composta em <code>item_acervo_assunto</code> e <code>item_acervo_colaborador</code>.</span></li><li class="it" style="--i:1"><span class="bul">2</span><span>11 CHECKs: status, tipo, páginas, ano, mês, ISBN/ISSN, tipo de colaborador, perfil e senha.</span></li><li class="it" style="--i:2"><span class="bul">3</span><span><code>BINARY</code> nos CHECKs para diferenciar maiúscula e acento.</span></li></ul></div>
+    <div class="pn" data-at="3-3"><div class="eyebrow">3 · Justificativa técnica</div>
+      <div class="pills"><span class="pill">Restrições de integridade</span><span class="pill">PRIMARY KEY</span><span class="pill">CHECK</span></div><p class="lead2">A regra no banco vale para <b>qualquer caminho</b> (aplicação, script, Workbench). A validação em Java só vale para quem passa pela aplicação. <code>BINARY</code> porque a collation do banco ignora acento e deixaria passar <code>'ativo'</code>.</p></div>
+    <div class="pn" data-at="4-4"><div class="eyebrow">4 · Implementação (SQL)</div><div class="code"><div class="ln" style="--d:0.00s"><span class="cm">-- chave primária composta: impede par repetido</span></div><div class="ln" style="--d:0.09s"><span class="kw">ALTER</span> <span class="kw">TABLE</span> item_acervo_assunto</div><div class="ln" style="--d:0.18s">  <span class="kw">ADD</span> <span class="kw">CONSTRAINT</span> pk_item_acervo_assunto <span class="kw">PRIMARY KEY</span> (id_item_acervo, id_assunto);</div><div class="ln" style="--d:0.27s">&nbsp;</div><div class="ln" style="--d:0.36s"><span class="cm">-- CHECK com BINARY: &#x27;ativo&#x27; e &#x27;Restauracao&#x27; deixam de passar</span></div><div class="ln" style="--d:0.45s"><span class="kw">ALTER</span> <span class="kw">TABLE</span> item_acervo</div><div class="ln" style="--d:0.54s">  <span class="kw">ADD</span> <span class="kw">CONSTRAINT</span> chk_item_status  <span class="kw">CHECK</span> (BINARY status <span class="kw">IN</span> (<span class="st">&#x27;Ativo&#x27;</span>,<span class="st">&#x27;Inativo&#x27;</span>,<span class="st">&#x27;Restauração&#x27;</span>)),</div><div class="ln" style="--d:0.63s">  ...</div><div class="ln" style="--d:0.72s">&nbsp;</div><div class="ln" style="--d:0.81s"><span class="cm">-- senha só em hash BCrypt</span></div><div class="ln" style="--d:0.90s"><span class="kw">ALTER</span> <span class="kw">TABLE</span> usuario</div><div class="ln" style="--d:0.99s">  <span class="kw">ADD</span> <span class="kw">CONSTRAINT</span> chk_usuario_tipo  <span class="kw">CHECK</span> (BINARY tipo <span class="kw">IN</span> (<span class="st">&#x27;ADMIN&#x27;</span>,<span class="st">&#x27;BIBLIOTECARIO&#x27;</span>)),</div><div class="ln" style="--d:1.08s">  <span class="kw">ADD</span> <span class="kw">CONSTRAINT</span> chk_usuario_senha <span class="kw">CHECK</span> (CHAR_LENGTH(senha) = 60 <span class="kw">AND</span> senha REGEXP <span class="st">&#x27;^[$]2[aby][$][0-9]{2}[$]&#x27;</span>);</div></div></div>
+    <div class="pn val" data-at="5-6" data-print="1"><div class="eyebrow">5 · Validação: antes × depois</div>
+      <div class="cols"><div class="term antes"><div class="th">ANTES</div><pre><div class="cmd" style="--d:0.00s"><span class="pr">mysql&gt;</span> INSERT INTO item_acervo_assunto (id_item_acervo,id_assunto) VALUES (1,@a);</div><div class="cmd" style="--d:0.08s"><span class="pr">mysql&gt;</span> SELECT id_item_acervo, id_assunto, COUNT(*) AS vezes FROM item_acervo_assunto WHERE id_item_acervo=1 GROUP BY 1,2 HAVING COUNT(*)&gt;1;</div><div class="row" style="--d:0.16s">+----------------+------------+-------+</div><div class="row" style="--d:0.24s">| id_item_acervo | id_assunto | vezes |</div><div class="row" style="--d:0.32s">+----------------+------------+-------+</div><div class="row" style="--d:0.40s">|              1 |          4 |     2 |</div><div class="row" style="--d:0.48s">+----------------+------------+-------+</div><div class="cmd" style="--d:0.56s"><span class="pr">mysql&gt;</span> UPDATE item_acervo SET status=&#x27;Perdido&#x27; WHERE id_item_acervo=1;</div><div class="cmd" style="--d:0.64s"><span class="pr">mysql&gt;</span> SELECT id_item_acervo, status FROM item_acervo WHERE id_item_acervo=1;</div><div class="row" style="--d:0.72s">+----------------+---------+</div><div class="row" style="--d:0.80s">| id_item_acervo | status  |</div><div class="row" style="--d:0.88s">+----------------+---------+</div><div class="row" style="--d:0.96s">|              1 | Perdido |</div><div class="row" style="--d:1.04s">+----------------+---------+</div></pre></div>
+        <div class="ph" data-at="5-5">DEPOIS: aplique a melhoria e repita os mesmos comandos…</div>
+        <div class="dep" data-at="6-6"><div class="term depois"><div class="th">DEPOIS</div><pre><div class="cmd" style="--d:0.00s"><span class="pr">mysql&gt;</span> INSERT INTO item_acervo_assunto (id_item_acervo,id_assunto) VALUES (1,@a);</div><div class="err" style="--d:0.08s">ERROR 1062 (23000) at line 2: Duplicate entry &#x27;1-4&#x27; for key &#x27;item_acervo_assunto.PRIMARY&#x27;</div><div class="cmd" style="--d:0.16s"><span class="pr">mysql&gt;</span> UPDATE item_acervo SET status=&#x27;Perdido&#x27; WHERE id_item_acervo=1;</div><div class="err" style="--d:0.24s">ERROR 3819 (HY000) at line 3: Check constraint &#x27;chk_item_status&#x27; is violated.</div><div class="cmd" style="--d:0.32s"><span class="pr">mysql&gt;</span> UPDATE item_acervo SET status=&#x27;ativo&#x27; WHERE id_item_acervo=1;</div><div class="err" style="--d:0.40s">ERROR 3819 (HY000) at line 4: Check constraint &#x27;chk_item_status&#x27; is violated.</div><div class="cmd" style="--d:0.48s"><span class="pr">mysql&gt;</span> UPDATE livro SET isbn=&#x27;123&#x27; WHERE id_item_acervo=1;</div><div class="err" style="--d:0.56s">ERROR 3819 (HY000) at line 5: Check constraint &#x27;chk_livro_isbn&#x27; is violated.</div></pre></div></div></div></div>
+    <div class="pn" data-at="7-7"><div class="eyebrow">6 · Benefícios esperados</div><div class="bens"><div class="bc" style="--i:0"><div class="ic">🛡️</div><p>Dados válidos por qualquer caminho de acesso.</p></div><div class="bc" style="--i:1"><div class="ic">💬</div><p>Erro claro, com o nome da regra violada.</p></div><div class="bc" style="--i:2"><div class="ic">🔐</div><p>Senha nunca fica em texto puro.</p></div></div></div>
+  </div>
+  <aside class="notes">[Leonardo · 1:15] (6 cliques) 1) Situação: o banco aceita assunto repetido, status Perdido, ISBN inválido e senha em texto puro. 2) Solução: chave primária composta e onze CHECKs. 3) Justificativa: restrições de integridade; a regra no banco vale para qualquer caminho, e usamos BINARY por causa da collation. 4) Implementação: esses ALTER TABLE. 5) Validação: antes aceitava, depois dá erro 1062 e 3819 com o nome da constraint. 6) Benefícios: dados válidos, erro claro e senha protegida.</aside>
+</section>
+<section class="slide m" data-frags="7" style="--ac:#059669">
+  <header><span class="tag">Melhoria 2</span><h2>Consistência entre status e ativo</h2></header>
+  <div class="stepper"><span class="chip" data-s="1"><b>1</b>Situação</span><span class="chip" data-s="2"><b>2</b>Solução</span><span class="chip" data-s="3"><b>3</b>Justificativa</span><span class="chip" data-s="4"><b>4</b>Implementação</span><span class="chip" data-s="5"><b>5</b>Validação</span><span class="chip" data-s="6"><b>6</b>Benefícios</span></div>
+  <div class="main">
+    <div class="pn" data-at="1-1"><div class="eyebrow">1 · Situação identificada</div>
+      <div class="two"><p class="lead">Dois campos dizem coisas diferentes sobre o mesmo item: <b>62 inativos com ativo = 1</b> e <b>37 disponíveis com ativo = 0</b>.</p>
+      <div class="stat"><div class="big"><span class="count" data-to="99" data-suffix="">0</span></div><div class="slbl">itens com status e ativo contraditórios</div></div></div></div>
+    <div class="pn" data-at="2-2"><div class="eyebrow">2 · Proposta de solução</div><ul class="steps"><li class="it" style="--i:0"><span class="bul">1</span><span>Regra: o <b>status é a fonte da verdade</b>.</span></li><li class="it" style="--i:1"><span class="bul">2</span><span>View de diagnóstico e <b>transação</b> que corrige os dados atuais (tudo ou nada).</span></li><li class="it" style="--i:2"><span class="bul">3</span><span>Triggers mantêm os campos iguais e a procedure <code>sp_alterar_status_item</code> muda o status com rollback.</span></li></ul></div>
+    <div class="pn" data-at="3-3"><div class="eyebrow">3 · Justificativa técnica</div>
+      <div class="pills"><span class="pill">Views</span><span class="pill">Transações</span><span class="pill">Triggers</span><span class="pill">Stored procedures</span></div><p class="lead2">Não dá para apagar uma das colunas sem quebrar o Hibernate, então o <b>banco sincroniza as duas</b>. A transação garante atomicidade na correção e a procedure centraliza a regra em um único ponto.</p></div>
+    <div class="pn" data-at="4-4"><div class="eyebrow">4 · Implementação (SQL)</div><div class="code"><div class="ln" style="--d:0.00s"><span class="cm">-- corrige os dados atuais: tudo ou nada</span></div><div class="ln" style="--d:0.09s"><span class="kw">START TRANSACTION</span>;</div><div class="ln" style="--d:0.18s"><span class="kw">UPDATE</span> livro   f <span class="kw">JOIN</span> item_acervo i <span class="kw">ON</span> i.id_item_acervo = f.id_item_acervo</div><div class="ln" style="--d:0.27s">   <span class="kw">SET</span> f.ativo = (i.status &lt;&gt; <span class="st">&#x27;Inativo&#x27;</span>);</div><div class="ln" style="--d:0.36s">...</div><div class="ln" style="--d:0.45s"><span class="kw">COMMIT</span>;</div><div class="ln" style="--d:0.54s">&nbsp;</div><div class="ln" style="--d:0.63s"><span class="cm">-- trigger: não deixa reativar exemplar de item inativo</span></div><div class="ln" style="--d:0.72s"><span class="kw">CREATE</span> <span class="kw">TRIGGER</span> trg_exemplar_bi</div><div class="ln" style="--d:0.81s"><span class="kw">BEFORE</span> <span class="kw">INSERT</span> <span class="kw">ON</span> exemplar</div><div class="ln" style="--d:0.90s"><span class="kw">FOR EACH ROW</span></div><div class="ln" style="--d:0.99s"><span class="kw">BEGIN</span></div><div class="ln" style="--d:1.08s">  <span class="kw">IF</span> NEW.ativo = 1 <span class="kw">AND</span> (<span class="kw">SELECT</span> status <span class="kw">FROM</span> item_acervo <span class="kw">WHERE</span> id_item_acervo = NEW.id_acervo) = <span class="st">&#x27;Inativo&#x27;</span> <span class="kw">THEN</span></div><div class="ln" style="--d:1.17s">    <span class="kw">SIGNAL</span> <span class="kw">SQLSTATE</span> <span class="st">&#x27;45000&#x27;</span> <span class="kw">SET</span> <span class="kw">MESSAGE_TEXT</span> = <span class="st">&#x27;Não é possível ter exemplar ativo de um item inativo.&#x27;</span>;</div><div class="ln" style="--d:1.26s">  <span class="kw">END</span> <span class="kw">IF</span>;</div><div class="ln" style="--d:1.35s"><span class="kw">END</span>$$</div></div></div>
+    <div class="pn val" data-at="5-6" data-print="1"><div class="eyebrow">5 · Validação: antes × depois</div>
+      <div class="cols"><div class="term antes"><div class="th">ANTES</div><pre><div class="cmd" style="--d:0.00s"><span class="pr">mysql&gt;</span> -- itens em que status e ativo se contradizem;</div><div class="row" style="--d:0.08s">+--------------------------------+-------+</div><div class="row" style="--d:0.16s">| problema                       | itens |</div><div class="row" style="--d:0.24s">+--------------------------------+-------+</div><div class="row" style="--d:0.32s">| status disponivel, mas ativo=0 |    37 |</div><div class="row" style="--d:0.40s">| status Inativo, mas ativo=1    |    62 |</div><div class="row" style="--d:0.48s">+--------------------------------+-------+</div></pre></div>
+        <div class="ph" data-at="5-5">DEPOIS: aplique a melhoria e repita os mesmos comandos…</div>
+        <div class="dep" data-at="6-6"><div class="term depois"><div class="th">DEPOIS</div><pre><div class="cmd" style="--d:0.00s"><span class="pr">mysql&gt;</span> SELECT COUNT(*) AS inconsistencias FROM vw_inconsistencia_status;</div><div class="row" style="--d:0.08s">+-----------------+</div><div class="row" style="--d:0.16s">| inconsistencias |</div><div class="row" style="--d:0.24s">+-----------------+</div><div class="row" style="--d:0.32s">|               0 |</div><div class="row" style="--d:0.40s">+-----------------+</div><div class="cmd" style="--d:0.48s"><span class="pr">mysql&gt;</span> CALL sp_alterar_status_item(@id,&#x27;Perdido&#x27;);</div><div class="err" style="--d:0.56s">ERROR 3819 (HY000) at line 4: Check constraint &#x27;chk_item_status&#x27; is violated.</div><div class="cmd" style="--d:0.64s"><span class="pr">mysql&gt;</span> UPDATE livro SET ativo=0 WHERE id_item_acervo=1;</div><div class="cmd" style="--d:0.72s"><span class="pr">mysql&gt;</span> SELECT status FROM item_acervo WHERE id_item_acervo=1;</div><div class="row" style="--d:0.80s">+---------+</div><div class="row" style="--d:0.88s">| status  |</div><div class="row" style="--d:0.96s">+---------+</div><div class="row" style="--d:1.04s">| Inativo |</div><div class="row" style="--d:1.12s">+---------+</div><div class="cmd" style="--d:1.20s"><span class="pr">mysql&gt;</span> UPDATE exemplar SET ativo=1 WHERE id_acervo=1;</div><div class="err" style="--d:1.28s">ERROR 1644 (45000) at line 7: Não é possível ter exemplar ativo de um item inativo.</div></pre></div></div></div></div>
+    <div class="pn" data-at="7-7"><div class="eyebrow">6 · Benefícios esperados</div><div class="bens"><div class="bc" style="--i:0"><div class="ic">✅</div><p>99 inconsistências viram 0 e continuam 0.</p></div><div class="bc" style="--i:1"><div class="ic">🔁</div><p>Um único ponto para mudar o status, com rollback.</p></div><div class="bc" style="--i:2"><div class="ic">🚫</div><p>Exemplar nunca fica ativo em item inativo.</p></div></div></div>
+  </div>
+  <aside class="notes">[Leonardo · 1:30] (6 cliques) 1) Situação: 99 itens contraditórios. 2) Solução: o status manda; view, transação, triggers e procedure. 3) Justificativa: não dá para remover coluna sem quebrar o Hibernate; usamos views, transações, triggers e procedures da aula. 4) Implementação: a transação de correção e um dos triggers. 5) Validação: antes 37 mais 62; depois zero, status inválido dá erro e é desfeito, e não reativa exemplar de item inativo. 6) Benefícios: consistência e ponto único de alteração.</aside>
+</section>
+<section class="slide m" data-frags="7" style="--ac:#d97706">
+  <header><span class="tag">Melhoria 3</span><h2>Catálogo público e controle de acesso</h2></header>
+  <div class="stepper"><span class="chip" data-s="1"><b>1</b>Situação</span><span class="chip" data-s="2"><b>2</b>Solução</span><span class="chip" data-s="3"><b>3</b>Justificativa</span><span class="chip" data-s="4"><b>4</b>Implementação</span><span class="chip" data-s="5"><b>5</b>Validação</span><span class="chip" data-s="6"><b>6</b>Benefícios</span></div>
+  <div class="main">
+    <div class="pn" data-at="1-1"><div class="eyebrow">1 · Situação identificada</div>
+      <div class="two"><p class="lead">Notas privadas e hashes de senha ficam abertos a qualquer conexão, e a aplicação conecta como <b>root</b>.</p>
+      <div class="stat"><div class="big"><span class="count" data-to="499" data-suffix="">0</span></div><div class="slbl">notas privadas legíveis por qualquer SELECT</div></div></div></div>
+    <div class="pn" data-at="2-2"><div class="eyebrow">2 · Proposta de solução</div><ul class="steps"><li class="it" style="--i:0"><span class="bul">1</span><span>View <code>vw_catalogo_publico</code>: sem capa, sem local físico, notas só se forem públicas.</span></li><li class="it" style="--i:1"><span class="bul">2</span><span>Três <b>roles</b>: aplicação (sem DELETE), relatório (só views) e administrador.</span></li><li class="it" style="--i:2"><span class="bul">3</span><span>Usuários <code>app_museu</code>, <code>relatorio_museu</code> e <code>dba_museu</code>.</span></li></ul></div>
+    <div class="pn" data-at="3-3"><div class="eyebrow">3 · Justificativa técnica</div>
+      <div class="pills"><span class="pill">Views</span><span class="pill">Gerenciamento de acessos</span><span class="pill">GRANT / ROLE</span><span class="pill">Menor privilégio</span></div><p class="lead2">A view <b>esconde</b> o que é privado sem mudar as tabelas, e as roles dão a cada usuário só o que precisa. O catálogo tem 935 itens e 198 com nota pública.</p></div>
+    <div class="pn" data-at="4-4"><div class="eyebrow">4 · Implementação (SQL)</div><div class="code"><div class="ln" style="--d:0.00s"><span class="cm">-- view: a nota só aparece quando é pública</span></div><div class="ln" style="--d:0.09s">  <span class="kw">CASE</span> <span class="kw">WHEN</span> i.visibilidade_notas = 1 <span class="kw">THEN</span> i.notas <span class="kw">END</span>      <span class="kw">AS</span> notas</div><div class="ln" style="--d:0.18s">&nbsp;</div><div class="ln" style="--d:0.27s"><span class="cm">-- roles com o mínimo de permissão</span></div><div class="ln" style="--d:0.36s"><span class="kw">CREATE</span> <span class="kw">ROLE</span> <span class="st">&#x27;r_app_museu&#x27;</span>, <span class="st">&#x27;r_relatorio&#x27;</span>, <span class="st">&#x27;r_admin_museu&#x27;</span>;</div><div class="ln" style="--d:0.45s"><span class="kw">GRANT</span> <span class="kw">SELECT</span>, <span class="kw">INSERT</span>, <span class="kw">UPDATE</span> <span class="kw">ON</span> museutrezemaio2.* <span class="kw">TO</span> <span class="st">&#x27;r_app_museu&#x27;</span>;</div><div class="ln" style="--d:0.54s"><span class="kw">GRANT</span> <span class="kw">SELECT</span> <span class="kw">ON</span> museutrezemaio2.vw_catalogo_publico   <span class="kw">TO</span> <span class="st">&#x27;r_relatorio&#x27;</span>;</div><div class="ln" style="--d:0.63s">&nbsp;</div><div class="ln" style="--d:0.72s"><span class="cm">-- usuários</span></div><div class="ln" style="--d:0.81s"><span class="kw">CREATE</span> <span class="kw">USER</span> <span class="st">&#x27;app_museu&#x27;</span>@<span class="st">&#x27;localhost&#x27;</span>       <span class="kw">IDENTIFIED BY</span> <span class="st">&#x27;App#Museu2026&#x27;</span>;</div><div class="ln" style="--d:0.90s"><span class="kw">GRANT</span> <span class="st">&#x27;r_app_museu&#x27;</span>   <span class="kw">TO</span> <span class="st">&#x27;app_museu&#x27;</span>@<span class="st">&#x27;localhost&#x27;</span>;</div></div></div>
+    <div class="pn val" data-at="5-6" data-print="1"><div class="eyebrow">5 · Validação: antes × depois</div>
+      <div class="cols"><div class="term antes"><div class="th">ANTES</div><pre><div class="cmd" style="--d:0.00s"><span class="pr">mysql&gt;</span> SELECT user, host FROM mysql.user WHERE user NOT LIKE &#x27;mysql.%&#x27;;</div><div class="row" style="--d:0.08s">+------+-----------+</div><div class="row" style="--d:0.16s">| user | host      |</div><div class="row" style="--d:0.24s">+------+-----------+</div><div class="row" style="--d:0.32s">| root | %         |</div><div class="row" style="--d:0.40s">| root | localhost |</div><div class="row" style="--d:0.48s">+------+-----------+</div><div class="cmd" style="--d:0.56s"><span class="pr">mysql&gt;</span> SELECT COUNT(*) AS notas_privadas_expostas FROM item_acervo WHERE visibilidade_notas=0 AND notas IS NOT NULL;</div><div class="row" style="--d:0.64s">+-------------------------+</div><div class="row" style="--d:0.72s">| notas_privadas_expostas |</div><div class="row" style="--d:0.80s">+-------------------------+</div><div class="row" style="--d:0.88s">|                     499 |</div><div class="row" style="--d:0.96s">+-------------------------+</div></pre></div>
+        <div class="ph" data-at="5-5">DEPOIS: aplique a melhoria e repita os mesmos comandos…</div>
+        <div class="dep" data-at="6-6"><div class="term depois"><div class="th">DEPOIS</div><pre><div class="cmd" style="--d:0.00s"><span class="pr">mysql&gt;</span> SELECT COUNT(*) AS itens_no_catalogo, SUM(notas IS NOT NULL) AS com_notas_publicas FROM vw_catalogo_publico;</div><div class="row" style="--d:0.08s">+-------------------+--------------------+</div><div class="row" style="--d:0.16s">| itens_no_catalogo | com_notas_publicas |</div><div class="row" style="--d:0.24s">+-------------------+--------------------+</div><div class="row" style="--d:0.32s">|               935 |                198 |</div><div class="row" style="--d:0.40s">+-------------------+--------------------+</div><div class="cmd" style="--d:0.48s"><span class="pr">mysql&gt;</span> SELECT email, senha FROM usuario;</div><div class="err" style="--d:0.56s">ERROR 1142 (42000) at line 3: SELECT command denied to user &#x27;relatorio_museu&#x27;@&#x27;localhost&#x27; for table &#x27;usuario&#x27;</div><div class="cmd" style="--d:0.64s"><span class="pr">mysql&gt;</span> DELETE FROM item_acervo WHERE id_item_acervo=1;</div><div class="err" style="--d:0.72s">ERROR 1142 (42000) at line 1: DELETE command denied to user &#x27;app_museu&#x27;@&#x27;localhost&#x27; for table &#x27;item_acervo&#x27;</div><div class="cmd" style="--d:0.80s"><span class="pr">mysql&gt;</span> DROP TABLE acesso;</div><div class="err" style="--d:0.88s">ERROR 1142 (42000) at line 2: DROP command denied to user &#x27;app_museu&#x27;@&#x27;localhost&#x27; for table &#x27;acesso&#x27;</div></pre></div></div></div></div>
+    <div class="pn" data-at="7-7"><div class="eyebrow">6 · Benefícios esperados</div><div class="bens"><div class="bc" style="--i:0"><div class="ic">🔒</div><p>Notas privadas e senhas protegidas.</p></div><div class="bc" style="--i:1"><div class="ic">🧯</div><p>A aplicação não apaga item nem derruba tabela.</p></div><div class="bc" style="--i:2"><div class="ic">📊</div><p>Relatórios usam só as views.</p></div></div></div>
+  </div>
+  <aside class="notes">[João · 1:15] (6 cliques) 1) Situação: todos conectam como root e as 499 notas privadas ficam legíveis. 2) Solução: view de catálogo público e três roles. 3) Justificativa: views e gerenciamento de acessos, com menor privilégio. 4) Implementação: a view e os GRANTs. 5) Validação: antes só root e 499 notas; depois o catálogo mostra 935 itens e 198 com nota pública, o relatório recebe erro 1142 em usuario, e a aplicação não apaga nem derruba tabela. 6) Benefícios: segurança sem mexer nas tabelas.</aside>
+</section>
+<section class="slide m" data-frags="7" style="--ac:#7c3aed">
+  <header><span class="tag">Melhoria 4</span><h2>Índices para as consultas mais usadas</h2></header>
+  <div class="stepper"><span class="chip" data-s="1"><b>1</b>Situação</span><span class="chip" data-s="2"><b>2</b>Solução</span><span class="chip" data-s="3"><b>3</b>Justificativa</span><span class="chip" data-s="4"><b>4</b>Implementação</span><span class="chip" data-s="5"><b>5</b>Validação</span><span class="chip" data-s="6"><b>6</b>Benefícios</span></div>
+  <div class="main">
+    <div class="pn" data-at="1-1"><div class="eyebrow">1 · Situação identificada</div>
+      <div class="two"><p class="lead">Buscas por data, título e tipo/status <b>leem a tabela inteira</b>: contar os acessos de 30 dias lê 99.820 linhas.</p>
+      <div class="stat"><div class="big"><span class="count" data-to="99820" data-suffix="">0</span></div><div class="slbl">linhas lidas na consulta de acessos (type = ALL)</div></div></div></div>
+    <div class="pn" data-at="2-2"><div class="eyebrow">2 · Proposta de solução</div><ul class="steps"><li class="it" style="--i:0"><span class="bul">1</span><span>Índice em <code>acesso(data_hora)</code>.</span></li><li class="it" style="--i:1"><span class="bul">2</span><span>Índice <b>FULLTEXT</b> em título e subtítulo; busca com <code>MATCH ... AGAINST</code>.</span></li><li class="it" style="--i:2"><span class="bul">3</span><span>Índice composto <code>(tipo, status)</code> e remoção de um índice único repetido.</span></li></ul></div>
+    <div class="pn" data-at="3-3"><div class="eyebrow">3 · Justificativa técnica</div>
+      <div class="pills"><span class="pill">Índices</span><span class="pill">EXPLAIN</span><span class="pill">FULLTEXT</span></div><p class="lead2"><code>LIKE '%palavra%'</code> nunca usa índice, então a busca textual precisa de FULLTEXT. O <code>EXPLAIN</code> mostra a diferença: de <b>ALL</b> para <b>range</b>, <b>fulltext</b> e <b>ref</b>.</p></div>
+    <div class="pn" data-at="4-4"><div class="eyebrow">4 · Implementação (SQL)</div><div class="code"><div class="ln" style="--d:0.00s"><span class="cm">-- um índice para cada consulta</span></div><div class="ln" style="--d:0.09s"><span class="kw">CREATE</span> <span class="kw">INDEX</span> idx_acesso_data_hora      <span class="kw">ON</span> acesso (data_hora);</div><div class="ln" style="--d:0.18s"><span class="kw">CREATE</span> <span class="kw">FULLTEXT</span> <span class="kw">INDEX</span> ftx_item_titulo  <span class="kw">ON</span> item_acervo (titulo, subtitulo);</div><div class="ln" style="--d:0.27s"><span class="kw">CREATE</span> <span class="kw">INDEX</span> idx_item_tipo_status      <span class="kw">ON</span> item_acervo (tipo, status);</div><div class="ln" style="--d:0.36s">&nbsp;</div><div class="ln" style="--d:0.45s"><span class="cm">-- índice repetido: codigo já é UNIQUE sozinho</span></div><div class="ln" style="--d:0.54s"><span class="kw">ALTER</span> <span class="kw">TABLE</span> exemplar <span class="kw">DROP</span> <span class="kw">INDEX</span> UK30xq74g9k7ftxmystdxms8k3y;</div></div></div>
+    <div class="pn val" data-at="5-6" data-print="1"><div class="eyebrow">5 · Validação: antes × depois</div>
+      <div class="cols"><div class="term m4 antes"><div class="th">ANTES</div><pre><div class="cmd" style="--d:0.00s"><span class="pr">EXPLAIN</span> resultado (colunas principais)</div><div class="row" style="--d:0.25s">consulta          type     key                   rows</div><div class="err" style="--d:0.50s">acessos (30 dias) ALL      NULL                 99820</div><div class="err" style="--d:0.75s">busca por título  ALL      NULL                  1000</div><div class="err" style="--d:1.00s">tipo + status     ALL      NULL                  1000</div></pre></div>
+        <div class="ph" data-at="5-5">DEPOIS: aplique a melhoria e repita os mesmos comandos…</div>
+        <div class="dep" data-at="6-6"><div class="term m4 depois"><div class="th">DEPOIS</div><pre><div class="cmd" style="--d:0.00s"><span class="pr">EXPLAIN</span> resultado (colunas principais)</div><div class="row" style="--d:0.25s">consulta          type     key                   rows</div><div class="ok" style="--d:0.50s">acessos (30 dias) range    idx_acesso_data_hora 14952</div><div class="ok" style="--d:0.75s">busca MATCH       fulltext ftx_item_titulo          1</div><div class="ok" style="--d:1.00s">tipo + status     ref      idx_item_tipo_status    42</div></pre></div></div></div></div>
+    <div class="pn" data-at="7-7"><div class="eyebrow">6 · Benefícios esperados</div><div class="bens"><div class="bc" style="--i:0"><div class="ic">⚡</div><p>Acessos: de 99.820 para 14.952 linhas lidas.</p></div><div class="bc" style="--i:1"><div class="ic">🔎</div><p>Busca por título lê 1 linha e devolve o mesmo resultado (48 e 48).</p></div><div class="bc" style="--i:2"><div class="ic">📈</div><p>Continua rápido conforme o acervo cresce.</p></div></div></div>
+  </div>
+  <aside class="notes">[João · 1:00] (6 cliques) 1) Situação: as consultas leem a tabela inteira. 2) Solução: três índices e remoção de um repetido. 3) Justificativa: LIKE com porcentagem no início nunca usa índice, por isso FULLTEXT; medimos com EXPLAIN. 4) Implementação: os CREATE INDEX. 5) Validação: antes tudo ALL; depois range, fulltext e ref, e a busca nova devolve os mesmos 48 itens. 6) Benefícios: menos leitura e escala melhor.</aside>
+</section>
+<section class="slide" data-frags="2">
+  <header><span class="tag neutro">Validação</span><h2>Como provamos que funciona</h2></header>
+  <div class="grid2">
+    <div class="card big2">
+      <div class="num ok" data-at="1-9"><span class="count" data-to="7" data-suffix="/7">0</span></div><div class="lbl" data-at="1-9">testes ANTES passam: o banco original tem os problemas</div>
+      <div class="num ok" data-at="2-9"><span class="count" data-to="43" data-suffix="/43">0</span></div><div class="lbl" data-at="2-9">testes DEPOIS passam: as melhorias funcionam</div>
+    </div>
+    <ul class="big">
+      <li data-at="1-9">Cada teste mostra <b>comando, esperado e obtido</b>.</li>
+      <li data-at="1-9">Os testes ANTES usam <code>ROLLBACK</code>: nada é alterado.</li>
+      <li data-at="2-9">Reproduzível no <b>Workbench</b>: <code>antes.sql</code>, <code>melhorias.sql</code> e <code>depois.sql</code>.</li>
+      <li data-at="2-9">Tudo em <code>.sql</code> comentado: <code>1-banco_original</code>, <code>2-melhorias</code> e <code>3-testes</code>.</li>
+    </ul>
+  </div>
+  <aside class="notes">[João · 1:00] (2 cliques) Para validar, escrevemos testes com comando, esperado e obtido. Antes das melhorias, sete testes confirmam os problemas. Depois, quarenta e três confirmam que tudo funciona. Dá para reproduzir no Workbench, rodando antes, melhorias e depois.</aside>
+</section>
+<section class="slide" data-frags="2">
+  <header><span class="tag neutro">Resultado</span><h2>Benefícios e limitações</h2></header>
+  <div class="grid2">
+    <div class="card verde" data-at="1-9"><h3>Benefícios</h3><ul>
+      <li>Dados <b>consistentes</b> por qualquer caminho: aplicação, script ou Workbench.</li>
+      <li>Notas privadas e senhas <b>protegidas</b>; menos risco de apagar ou alterar por engano.</li>
+      <li>Consultas <b>mais rápidas</b> conforme o acervo crescer.</li>
+    </ul></div>
+    <div class="card ambar" data-at="2-9"><h3>Limitações</h3><ul>
+      <li>Exige <b>MySQL 8.0.16+</b> (antes disso o CHECK é ignorado).</li>
+      <li>O CHECK da senha aceita só hash <b>BCrypt</b> puro.</li>
+      <li>Com <code>ddl-auto = update</code> o Hibernate precisa de ALTER: mudar estrutura com o usuário DBA.</li>
+    </ul></div>
+  </div>
+  <aside class="notes">[João · 0:50] (2 cliques) Os benefícios: dados consistentes, mais segurança e consultas mais rápidas. As limitações: precisa de MySQL 8.0.16 ou mais novo, o CHECK de senha supõe hash BCrypt puro e, como o Hibernate atualiza a estrutura sozinho, mudanças estruturais devem usar o usuário DBA.</aside>
+</section>
+<section class="slide capa fim" data-frags="4">
+  <div class="blob b1"></div><div class="blob b2"></div>
+  <h1>Obrigado!</h1>
+  <p class="sub">Banco original → 4 melhorias → testes de antes e depois</p>
+  <ul class="big centro">
+    <li data-at="1-9">Integridade com <b>PK e CHECK</b></li>
+    <li data-at="2-9">Consistência com <b>view, transação, triggers e procedure</b></li>
+    <li data-at="3-9">Segurança com <b>view e roles</b></li>
+    <li data-at="4-9">Desempenho com <b>índices</b></li>
+  </ul>
+  <div class="autores"><b>Leonardo Zorzi</b> e <b>João Messias</b> · Perguntas?</div>
+  <aside class="notes">[Os dois · 0:30] Resumindo: restrições, view, transação, triggers, procedure, controle de acesso e índices, tudo conteúdo da disciplina, provado com testes de antes e depois. Obrigado.</aside>
+</section>
+</div></div>
+<div id="cnt"></div>
+<div id="ntbox"><span id="nt"></span></div>
+<script>
+const S=[...document.querySelectorAll('.slide')];let i=0,f=1;
+const stage=document.getElementById('stage'),cnt=document.getElementById('cnt'),bar=document.getElementById('bar');
+const FS=[1,2,3,4,5,5,6];
+const nf=k=>parseInt(S[k].dataset.frags||'1');
+function fit(){const k=Math.min(innerWidth/1280,innerHeight/720);stage.style.transform='translate(-50%,-50%) scale('+k+')'}
+function inRange(el,f){const m=(el.dataset.at||'1-9').split('-');return f>=+m[0]&&f<=+m[1]}
+function countUp(el){const to=+el.dataset.to,suf=el.dataset.suffix||'',t0=performance.now(),d=1100;
+ (function st(t){const p=Math.min(1,(t-t0)/d),e=1-Math.pow(1-p,3);el.textContent=Math.round(to*e).toLocaleString('pt-BR')+suf;if(p<1)requestAnimationFrame(st)})(t0)}
+function render(){
+ S.forEach((s,k)=>{const on=k===i;s.classList.toggle('on',on);
+  if(!on)s.querySelectorAll('[data-at]').forEach(e=>e.classList.remove('vis'));});
+ const s=S[i];
+ s.querySelectorAll('[data-at]').forEach(e=>e.classList.toggle('vis',inRange(e,f)));
+ const step=s.classList.contains('m')?FS[f-1]:0;
+ s.querySelectorAll('.chip').forEach(c=>{const n=+c.dataset.s;c.classList.toggle('active',n===step);c.classList.toggle('done',n<step)});
+ s.querySelectorAll('.count').forEach(c=>{const h=c.closest('[data-at]');const vis=h?h.classList.contains('vis'):true;
+  if(vis&&!c.dataset.done){c.dataset.done='1';countUp(c)}else if(!vis){c.dataset.done='';c.textContent='0'+(c.dataset.suffix||'')}});
+ const nt=s.querySelector('.notes');document.getElementById('nt').textContent=nt?nt.textContent:'';
+ cnt.textContent=(i+1)+' / '+S.length;
+ let tot=0,cur=0;S.forEach((_,k)=>{if(k<i)cur+=nf(k);tot+=nf(k)});cur+=f;bar.style.width=(100*cur/tot)+'%';
+ history.replaceState(null,'','#'+(i+1))}
+function next(){if(f<nf(i))f++;else if(i<S.length-1){i++;f=1}render()}
+function prev(){if(f>1)f--;else if(i>0){i--;f=nf(i)}render()}
+function go(n){i=Math.max(0,Math.min(S.length-1,n));f=1;render()}
+addEventListener('keydown',e=>{
+ if(['ArrowRight','PageDown',' ','Enter'].includes(e.key)){e.preventDefault();next()}
+ else if(['ArrowLeft','PageUp','Backspace'].includes(e.key)){e.preventDefault();prev()}
+ else if(e.key==='ArrowDown'){e.preventDefault();go(i+1)}else if(e.key==='ArrowUp'){e.preventDefault();go(i-1)}
+ else if(e.key==='Home')go(0);else if(e.key==='End'){i=S.length-1;f=nf(i);render()}
+ else if(e.key==='n'||e.key==='N')document.body.classList.toggle('showNotes');
+ else if(e.key==='f'||e.key==='F'){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}});
+addEventListener('click',e=>{if(e.clientX>innerWidth/2)next();else prev()});
+addEventListener('hashchange',()=>go((parseInt(location.hash.slice(1))||1)-1));
+addEventListener('resize',fit);fit();go((parseInt(location.hash.slice(1))||1)-1);
+</script>
+</body></html>

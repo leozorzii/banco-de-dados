@@ -57,7 +57,7 @@ SET Dnr = 30
 WHERE Cpf = '12345678966'--joao
 
 -- escolha 1: Desfazer tudo (Comprova a Atomicidade)
--- ROLLBACK TRANSACTION;
+  -- ROLLBACK TRANSACTION;
 -- PRINT 'Transacao revertida!!!!!!! Nenhuma alteracao foi salva';
 
 

@@ -1,0 +1,40 @@
+##### FASE ANTES - banco original, sem melhorias (nada e alterado: usa ROLLBACK) #####
+[PASS] ANTES: banco aceita par duplicado na junção (grupos duplicados)
+   comando : [root] START TRANSACTION; SELECT id_assunto FROM item_acervo_assunto WHERE id_item_acervo=1 LIMIT 1 INTO @a; INSERT INTO item_acervo_assunto (id_item_acervo,id_assunto) VALUES (1,@a); SELECT COUNT(*) FROM (SELECT 1 FROM item_acervo_assunto GROUP BY id_item_acervo,id_assunto HAVING COUNT(*)>1) d; ROLLBACK;
+   esperado: 1
+   obtido  : 1
+[PASS] ANTES: banco aceita status = 'Perdido'
+   comando : [root] START TRANSACTION; UPDATE item_acervo SET status='Perdido' WHERE id_item_acervo=1; SELECT status FROM item_acervo WHERE id_item_acervo=1; ROLLBACK;
+   esperado: Perdido
+   obtido  : Perdido
+[PASS] ANTES: status do item 1 voltou ao original (ROLLBACK)
+   comando : [root] SELECT status FROM item_acervo WHERE id_item_acervo=1;
+   esperado: Ativo
+   obtido  : Ativo
+[PASS] ANTES: 99 inconsistências status x ativo
+   comando : [root] SELECT COUNT(*) FROM (SELECT CASE WHEN i.status='Inativo' AND COALESCE(l.ativo,r.ativo,j.ativo)=1 THEN 'inativo_ativo1' WHEN i.status<>'Inativo' AND COALESCE(l.ativo,r.ativo,j.ativo)=0 THEN 'disponivel_ativo0' ELSE 'inativo_com_exemplar' END AS problema FROM item_acervo i LEFT JOIN livro l ON l.id_item_acervo=i.id_item_acervo LEFT JOIN revista r ON r.id_item_acervo=i.id_item_acervo LEFT JOIN jornal j ON j.id_item_acervo=i.id_item_acervo WHERE (i.status='Inativo' AND COALESCE(l.ativo,r.ativo,j.ativo)=1) OR (i.status<>'Inativo' AND COALESCE(l.ativo,r.ativo,j.ativo)=0) OR (i.status='Inativo' AND EXISTS (SELECT 1 FROM exemplar e WHERE e.id_acervo=i.id_item_acervo AND e.ativo=1))) x;
+   esperado: 99
+   obtido  : 99
+[PASS] ANTES: 37 itens disponíveis com ativo = 0
+   comando : [root] SELECT COUNT(*) FROM (SELECT CASE WHEN i.status='Inativo' AND COALESCE(l.ativo,r.ativo,j.ativo)=1 THEN 'inativo_ativo1' WHEN i.status<>'Inativo' AND COALESCE(l.ativo,r.ativo,j.ativo)=0 THEN 'disponivel_ativo0' ELSE 'inativo_com_exemplar' END AS problema FROM item_acervo i LEFT JOIN livro l ON l.id_item_acervo=i.id_item_acervo LEFT JOIN revista r ON r.id_item_acervo=i.id_item_acervo LEFT JOIN jornal j ON j.id_item_acervo=i.id_item_acervo WHERE (i.status='Inativo' AND COALESCE(l.ativo,r.ativo,j.ativo)=1) OR (i.status<>'Inativo' AND COALESCE(l.ativo,r.ativo,j.ativo)=0) OR (i.status='Inativo' AND EXISTS (SELECT 1 FROM exemplar e WHERE e.id_acervo=i.id_item_acervo AND e.ativo=1))) x WHERE problema='disponivel_ativo0';
+   esperado: 37
+   obtido  : 37
+[PASS] ANTES: 62 itens inativos com ativo = 1
+   comando : [root] SELECT COUNT(*) FROM (SELECT CASE WHEN i.status='Inativo' AND COALESCE(l.ativo,r.ativo,j.ativo)=1 THEN 'inativo_ativo1' WHEN i.status<>'Inativo' AND COALESCE(l.ativo,r.ativo,j.ativo)=0 THEN 'disponivel_ativo0' ELSE 'inativo_com_exemplar' END AS problema FROM item_acervo i LEFT JOIN livro l ON l.id_item_acervo=i.id_item_acervo LEFT JOIN revista r ON r.id_item_acervo=i.id_item_acervo LEFT JOIN jornal j ON j.id_item_acervo=i.id_item_acervo WHERE (i.status='Inativo' AND COALESCE(l.ativo,r.ativo,j.ativo)=1) OR (i.status<>'Inativo' AND COALESCE(l.ativo,r.ativo,j.ativo)=0) OR (i.status='Inativo' AND EXISTS (SELECT 1 FROM exemplar e WHERE e.id_acervo=i.id_item_acervo AND e.ativo=1))) x WHERE problema='inativo_ativo1';
+   esperado: 62
+   obtido  : 62
+[PASS] ANTES: 499 itens com notas privadas não nulas
+   comando : [root] SELECT COUNT(*) FROM item_acervo WHERE visibilidade_notas=0 AND notas IS NOT NULL;
+   esperado: 499
+   obtido  : 499
+
+================ RESUMO (antes) ================
+PASS  ANTES: banco aceita par duplicado na junção (grupos duplicados)
+PASS  ANTES: banco aceita status = 'Perdido'
+PASS  ANTES: status do item 1 voltou ao original (ROLLBACK)
+PASS  ANTES: 99 inconsistências status x ativo
+PASS  ANTES: 37 itens disponíveis com ativo = 0
+PASS  ANTES: 62 itens inativos com ativo = 1
+PASS  ANTES: 499 itens com notas privadas não nulas
+-----------------------------------------------
+PASS: 7   FAIL: 0   (2026-12-06 22:29:28)

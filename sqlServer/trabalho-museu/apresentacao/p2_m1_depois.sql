@@ -1,0 +1,22 @@
+USE museutrezemaio2;
+SET NAMES utf8mb4;
+SELECT '--- Mesmas tentativas da Parte 1, agora com a m1 aplicada (cada ERROR é o banco barrando)' AS demo;
+SELECT id_assunto FROM item_acervo_assunto WHERE id_item_acervo = 1 LIMIT 1 INTO @a;
+INSERT INTO item_acervo_assunto (id_item_acervo, id_assunto) VALUES (1, @a);
+UPDATE item_acervo SET status = 'Perdido' WHERE id_item_acervo = 1;
+UPDATE item_acervo SET status = 'ativo' WHERE id_item_acervo = 1;
+UPDATE item_acervo SET status = 'Restauracao' WHERE id_item_acervo = 1;
+UPDATE item_acervo SET numero_paginas = -5 WHERE id_item_acervo = 1;
+UPDATE livro SET isbn = '123' WHERE id_item_acervo = 1;
+UPDATE revista SET mes = 13 WHERE id_item_acervo = (SELECT MIN(id_item_acervo) FROM (SELECT id_item_acervo FROM revista) r);
+INSERT INTO usuario (ativo,email,nome,senha,sobrenome,tipo) VALUES (1,'x@x.com','Teste','123456','Silva','ADMIN');
+SELECT '--- E o que é válido continua funcionando:' AS demo;
+START TRANSACTION;
+UPDATE item_acervo SET status = 'Restauração' WHERE id_item_acervo = 1;
+SELECT id_item_acervo, status FROM item_acervo WHERE id_item_acervo = 1;
+INSERT INTO usuario (ativo,email,nome,senha,sobrenome,tipo) VALUES (1,'teste@museu.com','Teste','$2a$10$7EqJtq98hPqEX7fNZaFWoOhi5BWXq0F1H1fW8bQ0n1VZ0cG0a1b2.','Silva','BIBLIOTECARIO');
+SELECT email, LENGTH(senha) AS tam_hash FROM usuario;
+ROLLBACK;
+SELECT '--- Constraints criadas' AS demo;
+SELECT TABLE_NAME, CONSTRAINT_NAME, CONSTRAINT_TYPE FROM information_schema.TABLE_CONSTRAINTS
+WHERE TABLE_SCHEMA='museutrezemaio2' AND (CONSTRAINT_TYPE='CHECK' OR CONSTRAINT_NAME LIKE 'pk\_item\_acervo%') ORDER BY 1,2;
