@@ -26,7 +26,8 @@ banco-de-dados/
 │   │   ├── microsoft.sql   script do banco MICROSOFT (Northwind)
 │   │   ├── biblioteca.sql  script do banco BIBLIOTECA
 │   │   └── empresa.sql     script do banco EMPRESA
-│   └── revisao-prova/   planner, resumo teórico, colinha e exercícios resolvidos (README.md)
+│   ├── revisao-prova/   planner, resumo teórico, colinha e exercícios resolvidos (README.md)
+│   └── trabalho-museu/  trabalho extensionista (MySQL 8): banco do museu antes e depois de 4 melhorias (README.md)
 ├── Mysql/               scripts em MySQL
 ├── postgreSql/          funções em PostgreSQL
 └── bancodados-saude/    backend e data science (dados de dengue)
@@ -47,3 +48,7 @@ As conexões com esses bancos (servidor `localhost`, autenticação do Windows) 
 ## Material de revisão
 
 O guia completo para a prova (planner de 7 dias, resumo teórico, moldes de código e exercícios resolvidos) está em [sqlServer/revisao-prova/README.md](sqlServer/revisao-prova/README.md).
+
+## Trabalho do museu
+
+O trabalho extensionista (banco do Museu Treze de Maio, MySQL 8) está em [sqlServer/trabalho-museu/README.md](sqlServer/trabalho-museu/README.md): banco original, melhorias, testes de antes e depois e como aplicar.
